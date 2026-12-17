@@ -119,6 +119,13 @@ jobs:
                   project-name: mopro-example-${{ matrix.adapter }}
                   destination: ${{ runner.temp }}
 
+            # kotlinc 1.9.24 cannot parse the JDK 25 version string on newer runner images.
+            - name: Setup Java 17
+              uses: actions/setup-java@v5
+              with:
+                  distribution: temurin
+                  java-version: "17"
+
             - name: Install Kotlin 1.9.24
               run: |
                   curl -fL https://github.com/JetBrains/kotlin/releases/download/v1.9.24/kotlin-compiler-1.9.24.zip -o kotlin.zip
@@ -271,6 +278,8 @@ jobs:
 
             - name: Android SDK
               uses: android-actions/setup-android@v3
+              with:
+                  packages: platform-tools
 
             - name: Setup NDK
               uses: nttld/setup-ndk@v1
