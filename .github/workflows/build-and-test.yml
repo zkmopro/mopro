@@ -134,6 +134,9 @@ jobs:
 
             - name: Run tests with JNA
               working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}
+              # w2c2 defines its own bool, which C23 (gcc 15 default) rejects. Remove once vivianjeng/w2c2 is fixed.
+              env:
+                  CFLAGS: ${{ runner.os == 'Linux' && matrix.adapter == 'circom' && '-std=gnu17' || '' }}
               run: |
                   curl -L https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.13.0/jna-5.13.0.jar -o jna-5.13.0.jar
                   export CLASSPATH="$PWD/jna-5.13.0.jar"
@@ -142,6 +145,8 @@ jobs:
             - name: Build with the rapidsnark feature
               if: matrix.adapter == 'circom'
               working-directory: ${{ runner.temp }}/mopro-example-circom
+              env:
+                  CFLAGS: ${{ runner.os == 'Linux' && matrix.adapter == 'circom' && '-std=gnu17' || '' }}
               run: |
                   sed -i.bak 's/^circom-prover = "0.1"$/circom-prover = { version = "0.1", features = ["rapidsnark"] }/' Cargo.toml
                   rm Cargo.toml.bak
@@ -304,6 +309,8 @@ jobs:
 
             - name: Build Android (release, x86_64)
               working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}
+              env:
+                  CFLAGS: ${{ runner.os == 'Linux' && matrix.adapter == 'circom' && '-std=gnu17' || '' }}
               run: |
                   "$GITHUB_WORKSPACE/bin/mopro" build \
                     --mode release \
@@ -377,6 +384,8 @@ jobs:
 
             - name: Build Flutter (release)
               working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}
+              env:
+                  CFLAGS: ${{ runner.os == 'Linux' && matrix.adapter == 'circom' && '-std=gnu17' || '' }}
               run: |
                   "$GITHUB_WORKSPACE/bin/mopro" build \
                     --mode release \
