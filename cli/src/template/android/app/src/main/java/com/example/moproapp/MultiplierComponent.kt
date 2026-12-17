@@ -61,7 +61,8 @@ fun MultiplierComponent() {
     }
 
     val inputStr = "{\"b\":[\"5\"],\"a\":[\"3\"]}"
-    val zkeyPath = getFilePathFromAssets("multiplier2_final.zkey")
+    val zkeyPath = getFilePathFromAssets("multiplier2_bls_final.zkey")
+    val rapidsnarkZkeyPath = getFilePathFromAssets("multiplier2_final.zkey")
 
     val isBusy = isGeneratingCircomProof || isGeneratingRapidsnarkProof || isVerifyingProof
 
@@ -170,7 +171,7 @@ fun MultiplierComponent() {
                         Thread {
                             try {
                                 val startTime = System.currentTimeMillis()
-                                res = generateCircomProof(zkeyPath, inputStr, ProofLib.RAPIDSNARK)
+                                res = generateCircomProof(rapidsnarkZkeyPath, inputStr, ProofLib.RAPIDSNARK)
                                 val endTime = System.currentTimeMillis()
                                 provingTime = "${endTime - startTime} ms"
                             } finally {
@@ -188,7 +189,7 @@ fun MultiplierComponent() {
                         Thread {
                             try {
                                 val startTime = System.currentTimeMillis()
-                                val v = verifyCircomProof(zkeyPath, res, ProofLib.RAPIDSNARK)
+                                val v = verifyCircomProof(rapidsnarkZkeyPath, res, ProofLib.RAPIDSNARK)
                                 val endTime = System.currentTimeMillis()
                                 verifyingTime = "${endTime - startTime} ms"
                                 valid = v.toString()
