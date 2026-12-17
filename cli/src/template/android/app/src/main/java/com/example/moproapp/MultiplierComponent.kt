@@ -59,8 +59,23 @@ fun MultiplierComponent() {
             )
         )
     }
+    var rapidsnarkRes by remember {
+        mutableStateOf(
+            CircomProofResult(
+                proof = CircomProof(
+                    a = G1(x = "", y = "", z = ""),
+                    b = G2(x = listOf(), y = listOf(), z = listOf()),
+                    c = G1(x = "", y = "", z = ""),
+                    protocol = "",
+                    curve = ""
+                ),
+                inputs = listOf()
+            )
+        )
+    }
 
     val inputStr = "{\"b\":[\"5\"],\"a\":[\"3\"]}"
+    // Anyone can forge proofs for this demo BLS12-381 key (test-only setup). Use a key from your own ceremony.
     val zkeyPath = getFilePathFromAssets("multiplier2_bls_final.zkey")
     val rapidsnarkZkeyPath = getFilePathFromAssets("multiplier2_final.zkey")
 
@@ -171,7 +186,7 @@ fun MultiplierComponent() {
                         Thread {
                             try {
                                 val startTime = System.currentTimeMillis()
-                                res = generateCircomProof(rapidsnarkZkeyPath, inputStr, ProofLib.RAPIDSNARK)
+                                rapidsnarkRes = generateCircomProof(rapidsnarkZkeyPath, inputStr, ProofLib.RAPIDSNARK)
                                 val endTime = System.currentTimeMillis()
                                 provingTime = "${endTime - startTime} ms"
                             } finally {
@@ -189,18 +204,18 @@ fun MultiplierComponent() {
                         Thread {
                             try {
                                 val startTime = System.currentTimeMillis()
-                                val v = verifyCircomProof(rapidsnarkZkeyPath, res, ProofLib.RAPIDSNARK)
+                                val v = verifyCircomProof(rapidsnarkZkeyPath, rapidsnarkRes, ProofLib.RAPIDSNARK)
                                 val endTime = System.currentTimeMillis()
                                 verifyingTime = "${endTime - startTime} ms"
                                 valid = v.toString()
-                                output = res.inputs.toString()
+                                output = rapidsnarkRes.inputs.toString()
                             } finally {
                                 isVerifyingProof = false
                             }
                         }.start()
                     },
                     modifier = Modifier.fillMaxWidth().testTag("rapidsnarkVerifyProofButton"),
-                    enabled = !isBusy && res.proof.a.x.isNotEmpty()
+                    enabled = !isBusy && rapidsnarkRes.proof.a.x.isNotEmpty()
                 ) { Text("Verify proof (RapidSnark)") }
             }
         }

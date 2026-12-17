@@ -14,7 +14,7 @@ mod witness {
 
 crate::set_circom_circuits! {
     ("multiplier2_final.zkey", circom_prover::witness::WitnessFn::RustWitness(witness::multiplier2_witness)),
-    // Demo BLS12-381 key from a test-only setup, not a real ceremony. Apps must use their own key.
+    // Anyone can forge proofs for this demo BLS12-381 key (test-only setup). Apps must use a key from their own ceremony.
     ("multiplier2_bls_final.zkey", circom_prover::witness::WitnessFn::RustWitness(witness::multiplier2bls_witness)),
 }
 
@@ -29,20 +29,20 @@ mod circom_tests {
     // The BN254 zkey exposes [c, a] as public signals.
     #[test]
     fn test_multiplier2() {
-        let circuit_inputs = "{\"a\": 2, \"b\": 3}".to_string();
+        let circuit_inputs = "{\"a\":[\"2\"],\"b\":[\"3\"]}".to_string();
         let result =
             generate_circom_proof(ZKEY_PATH.to_string(), circuit_inputs, ProofLib::Arkworks);
         assert!(result.is_ok());
         let proof = result.unwrap();
         assert_eq!(proof.inputs, vec!["6", "2"]);
         assert_eq!(proof.proof.curve, CURVE_BN254);
-        assert!(verify_circom_proof(ZKEY_PATH.to_string(), proof, ProofLib::Arkworks).is_ok());
+        assert!(verify_circom_proof(ZKEY_PATH.to_string(), proof, ProofLib::Arkworks).unwrap());
     }
 
     // The BLS12-381 zkey exposes only c as a public signal.
     #[test]
     fn test_multiplier2_bls() {
-        let circuit_inputs = "{\"a\": 3, \"b\": 5}".to_string();
+        let circuit_inputs = "{\"a\":[\"3\"],\"b\":[\"5\"]}".to_string();
         let result = generate_circom_proof(
             BLS_ZKEY_PATH.to_string(),
             circuit_inputs,
@@ -52,6 +52,6 @@ mod circom_tests {
         let proof = result.unwrap();
         assert_eq!(proof.inputs, vec!["15"]);
         assert_eq!(proof.proof.curve, CURVE_BLS12_381);
-        assert!(verify_circom_proof(BLS_ZKEY_PATH.to_string(), proof, ProofLib::Arkworks).is_ok());
+        assert!(verify_circom_proof(BLS_ZKEY_PATH.to_string(), proof, ProofLib::Arkworks).unwrap());
     }
 }

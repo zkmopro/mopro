@@ -26,6 +26,7 @@ struct ContentView: View {
   @State private var halo2PublicInputs: Data?
   @State private var generatedNoirProof: Data?
   @State private var noirVerificationKey: Data?
+  // Anyone can forge proofs for this demo BLS12-381 key (test-only setup). Use a key from your own ceremony.
   private let zkeyPath = Bundle.main.path(forResource: "multiplier2_bls_final", ofType: "zkey")!
   private let rapidsnarkZkeyPath = Bundle.main.path(forResource: "multiplier2_final", ofType: "zkey")!
   private let srsPath = Bundle.main.path(forResource: "plonk_fibonacci_srs.bin", ofType: "")!
@@ -174,8 +175,8 @@ extension ContentView {
       let timeTaken = end - start
 
       // Store the generated proof and public inputs for later verification
-      generatedCircomProof = generateProofResult.proof
-      circomPublicInputs = generateProofResult.inputs
+      generatedRapidsnarkProof = generateProofResult.proof
+      rapidsnarkPublicInputs = generateProofResult.inputs
 
       textViewText += "\(String(format: "%.3f", timeTaken))s 1️⃣\n"
 
@@ -186,8 +187,8 @@ extension ContentView {
   }
 
   func runRapidsnarkVerifyAction() {
-    guard let proof = generatedCircomProof,
-      let inputs = circomPublicInputs
+    guard let proof = generatedRapidsnarkProof,
+      let inputs = rapidsnarkPublicInputs
     else {
       textViewText += "Proof has not been generated yet.\n"
       return
@@ -214,7 +215,7 @@ extension ContentView {
       } else {
         textViewText += "\nProof verification failed.\n"
       }
-      isCircomVerifyButtonEnabled = false
+      isRapidsnarkVerifyButtonEnabled = false
     } catch let error as MoproError {
       print("\nMoproError: \(error)")
     } catch {
