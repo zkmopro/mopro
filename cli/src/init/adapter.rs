@@ -60,7 +60,7 @@ pub fn bn254_warning(adapters: &[Adapter]) -> Option<String> {
     let text = match (names.as_slice(), circom) {
         ([], false) => return None,
         ([], true) => "If your Circom zkey uses the BN254 curve, it is no longer considered safe. \
-                       For now, switch to a BLS12-381 zkey."
+                       For now, switch to a BLS12-381 zkey and a prover that supports it, such as Arkworks."
             .to_string(),
         (names, circom) => {
             let (subject, verb) = match names {
@@ -73,7 +73,7 @@ pub fn bn254_warning(adapters: &[Adapter]) -> Option<String> {
             );
             if circom {
                 text.push_str(
-                    " If your Circom zkey uses BN254, switch to a BLS12-381 zkey for now.",
+                    " If your Circom zkey uses BN254, switch for now to a BLS12-381 zkey and a prover that supports it, such as Arkworks.",
                 );
             }
             text
@@ -305,7 +305,7 @@ mod tests {
         assert_eq!(
             bn254_warning(&[Adapter::Circom]).unwrap(),
             format!(
-                "If your Circom zkey uses the BN254 curve, it is no longer considered safe. For now, switch to a BLS12-381 zkey. {URL}"
+                "If your Circom zkey uses the BN254 curve, it is no longer considered safe. For now, switch to a BLS12-381 zkey and a prover that supports it, such as Arkworks. {URL}"
             )
         );
     }
@@ -315,7 +315,7 @@ mod tests {
         assert_eq!(
             bn254_warning(&[Adapter::Circom, Adapter::Noir]).unwrap(),
             format!(
-                "Noir uses the BN254 curve by default, which is no longer considered safe. If your Circom zkey uses BN254, switch to a BLS12-381 zkey for now. {URL}"
+                "Noir uses the BN254 curve by default, which is no longer considered safe. If your Circom zkey uses BN254, switch for now to a BLS12-381 zkey and a prover that supports it, such as Arkworks. {URL}"
             )
         );
     }
@@ -332,7 +332,7 @@ mod tests {
             ])
             .unwrap(),
             format!(
-                "Noir, Halo2 and gnark use the BN254 curve by default, which is no longer considered safe. If your Circom zkey uses BN254, switch to a BLS12-381 zkey for now. {URL}"
+                "Noir, Halo2 and gnark use the BN254 curve by default, which is no longer considered safe. If your Circom zkey uses BN254, switch for now to a BLS12-381 zkey and a prover that supports it, such as Arkworks. {URL}"
             )
         );
     }
