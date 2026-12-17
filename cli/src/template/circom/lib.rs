@@ -14,6 +14,7 @@ mod witness {
 
 crate::set_circom_circuits! {
     ("multiplier2_final.zkey", circom_prover::witness::WitnessFn::RustWitness(witness::multiplier2_witness)),
+    // Demo BLS12-381 key from a test-only setup, not a real ceremony. Apps must use their own key.
     ("multiplier2_bls_final.zkey", circom_prover::witness::WitnessFn::RustWitness(witness::multiplier2bls_witness)),
 }
 
