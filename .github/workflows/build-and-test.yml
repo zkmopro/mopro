@@ -35,6 +35,7 @@ jobs:
         env:
             RUSTFLAGS: "-Dwarnings" # Make sure CI fails on all warnings, including Clippy lints
             CIRCOM_PROVER_TEST_WITNESS: "1" # Enable witness generation in circom-prover tests
+            CFLAGS: -std=gnu17 # w2c2 defines its own bool, which C23 (gcc 15 default) rejects. Remove once vivianjeng/w2c2 is fixed.
         steps:
             - uses: actions/checkout@v6
             - name: Setup dependencies
