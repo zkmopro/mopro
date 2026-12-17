@@ -35,7 +35,7 @@ jobs:
         env:
             RUSTFLAGS: "-Dwarnings" # Make sure CI fails on all warnings, including Clippy lints
             CIRCOM_PROVER_TEST_WITNESS: "1" # Enable witness generation in circom-prover tests
-            CFLAGS: -std=gnu17 # w2c2 defines its own bool, which C23 (gcc 15 default) rejects. Remove once vivianjeng/w2c2 is fixed.
+            CFLAGS: -std=gnu17 # C23 (gcc 15 default) breaks w2c2 bool typedef and GMP 6.3.0 configure. Keep until a C23-default runner passes without it.
         steps:
             - uses: actions/checkout@v6
             - name: Setup dependencies
@@ -81,7 +81,7 @@ jobs:
               with:
                   cache-key: circom-prover
             - name: Circom prover tests
-              # w2c2 defines its own bool, which C23 (gcc 15 default) rejects. Remove once vivianjeng/w2c2 is fixed.
+              # C23 (gcc 15 default) breaks w2c2 bool typedef and GMP 6.3.0 configure. Keep until a C23-default runner passes without it.
               env:
                   CFLAGS: -std=gnu17
               run: |
