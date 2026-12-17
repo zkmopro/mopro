@@ -1,7 +1,6 @@
 use crate::config::{read_config, write_config, Config};
-use crate::init::adapter::{bn254_warning, ADAPTERS};
+use crate::init::adapter::{print_bn254_notice_once, ADAPTERS};
 use crate::print::print_init_instructions;
-use crate::style;
 use adapter::{Adapter, AdapterSelector};
 use anyhow::Result;
 use dialoguer::theme::ColorfulTheme;
@@ -96,9 +95,7 @@ pub fn init_project(
     }
     write_config(&config_path, &config)?;
 
-    if let Some(warning) = bn254_warning(&selected_adapters) {
-        style::print_yellow(warning);
-    }
+    print_bn254_notice_once(&selected_adapters);
 
     // Print out the instructions
     if !quiet {
