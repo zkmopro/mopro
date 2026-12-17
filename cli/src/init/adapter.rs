@@ -39,6 +39,30 @@ impl Adapter {
     }
 }
 
+const BN254_BLOG_URL: &str = "https://zkmopro.org/blog/bn254-post-quantum-migration";
+
+/// Warning for the selected adapters that still use BN254, or `None` if there are none.
+pub fn bn254_warning(adapters: &[Adapter]) -> Option<String> {
+    let names: Vec<&str> = [
+        (Adapter::Noir, "Noir"),
+        (Adapter::Halo2, "Halo2"),
+        (Adapter::Gnark, "gnark"),
+    ]
+    .iter()
+    .filter(|(adapter, _)| adapters.contains(adapter))
+    .map(|(_, name)| *name)
+    .collect();
+
+    let (subject, verb) = match names.as_slice() {
+        [] => return None,
+        [only] => (only.to_string(), "uses"),
+        [rest @ .., last] => (format!("{} and {}", rest.join(", "), last), "use"),
+    };
+    Some(format!(
+        "{subject} {verb} the BN254 curve, which is no longer considered safe. See {BN254_BLOG_URL}"
+    ))
+}
+
 pub struct AdapterSelector {
     pub adapters: Vec<Adapter>,
 }
@@ -191,5 +215,60 @@ impl AdapterSelector {
 
     pub fn contains(&self, adapter: Adapter) -> bool {
         self.adapters.contains(&adapter)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const URL: &str = "See https://zkmopro.org/blog/bn254-post-quantum-migration";
+
+    #[test]
+    fn no_warning_without_bn254_adapters() {
+        assert_eq!(bn254_warning(&[]), None);
+        assert_eq!(bn254_warning(&[Adapter::Circom]), None);
+        assert_eq!(bn254_warning(&[Adapter::NoneOfTheAbove]), None);
+    }
+
+    #[test]
+    fn single_adapter_uses_singular_verb() {
+        assert_eq!(
+            bn254_warning(&[Adapter::Noir]).unwrap(),
+            format!("Noir uses the BN254 curve, which is no longer considered safe. {URL}")
+        );
+    }
+
+    #[test]
+    fn two_adapters() {
+        assert_eq!(
+            bn254_warning(&[Adapter::Noir, Adapter::Gnark]).unwrap(),
+            format!(
+                "Noir and gnark use the BN254 curve, which is no longer considered safe. {URL}"
+            )
+        );
+    }
+
+    #[test]
+    fn three_adapters_ignore_input_order() {
+        let expected = format!(
+            "Noir, Halo2 and gnark use the BN254 curve, which is no longer considered safe. {URL}"
+        );
+        assert_eq!(
+            bn254_warning(&[Adapter::Noir, Adapter::Halo2, Adapter::Gnark]).unwrap(),
+            expected
+        );
+        assert_eq!(
+            bn254_warning(&[Adapter::Gnark, Adapter::Halo2, Adapter::Noir]).unwrap(),
+            expected
+        );
+    }
+
+    #[test]
+    fn circom_is_not_named() {
+        assert_eq!(
+            bn254_warning(&[Adapter::Circom, Adapter::Noir]),
+            bn254_warning(&[Adapter::Noir])
+        );
     }
 }

@@ -1,6 +1,7 @@
 use crate::config::{read_config, write_config, Config};
-use crate::init::adapter::ADAPTERS;
+use crate::init::adapter::{bn254_warning, ADAPTERS};
 use crate::print::print_init_instructions;
+use crate::style;
 use adapter::{Adapter, AdapterSelector};
 use anyhow::Result;
 use dialoguer::theme::ColorfulTheme;
@@ -86,6 +87,7 @@ pub fn init_project(
     }
     // Read & Write config for selected adapter
     let mut config = read_config(&config_path)?;
+    let selected_adapters = adapter_sel.adapters.clone();
     for adapter in adapter_sel.adapters {
         config
             .target_adapters
@@ -93,6 +95,10 @@ pub fn init_project(
             .insert(adapter.as_str().to_string());
     }
     write_config(&config_path, &config)?;
+
+    if let Some(warning) = bn254_warning(&selected_adapters) {
+        style::print_yellow(warning);
+    }
 
     // Print out the instructions
     if !quiet {
