@@ -133,13 +133,12 @@ jobs:
                   echo "$HOME/kotlinc/bin" >> "$GITHUB_PATH"
 
             # gcc 15 defaults to C23, which rejects the bool typedef in the w2c2 C that rust-witness compiles. Keep until a C23-default runner passes without it.
-            - name: Compile Circom C as gnu17 on Linux
-              if: runner.os == 'Linux' && matrix.adapter == 'circom'
-              run: echo "CFLAGS=${CFLAGS:+$CFLAGS }-std=gnu17" >> "$GITHUB_ENV"
-
             - name: Run tests with JNA
               working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}
+              env:
+                  MOPRO_ADAPTER: ${{ matrix.adapter }}
               run: |
+                  if [ "$RUNNER_OS" = "Linux" ] && [ "$MOPRO_ADAPTER" = "circom" ]; then export CFLAGS="${CFLAGS:+$CFLAGS }-std=gnu17"; fi
                   curl -L https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.13.0/jna-5.13.0.jar -o jna-5.13.0.jar
                   export CLASSPATH="$PWD/jna-5.13.0.jar"
                   cargo test --all --all-features
@@ -147,7 +146,10 @@ jobs:
             - name: Build with the rapidsnark feature
               if: matrix.adapter == 'circom'
               working-directory: ${{ runner.temp }}/mopro-example-circom
+              env:
+                  MOPRO_ADAPTER: ${{ matrix.adapter }}
               run: |
+                  if [ "$RUNNER_OS" = "Linux" ] && [ "$MOPRO_ADAPTER" = "circom" ]; then export CFLAGS="${CFLAGS:+$CFLAGS }-std=gnu17"; fi
                   sed -i.bak 's/^circom-prover = "0.1"$/circom-prover = { version = "0.1", features = ["rapidsnark"] }/' Cargo.toml
                   rm Cargo.toml.bak
                   grep -q 'features = \["rapidsnark"\]' Cargo.toml || {
@@ -313,13 +315,12 @@ jobs:
                   project-name: mopro-example-${{ matrix.adapter }}
                   destination: ${{ runner.temp }}
 
-            - name: Compile Circom C as gnu17 on Linux
-              if: runner.os == 'Linux' && matrix.adapter == 'circom'
-              run: echo "CFLAGS=${CFLAGS:+$CFLAGS }-std=gnu17" >> "$GITHUB_ENV"
-
             - name: Build Android (release, x86_64)
               working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}
+              env:
+                  MOPRO_ADAPTER: ${{ matrix.adapter }}
               run: |
+                  if [ "$RUNNER_OS" = "Linux" ] && [ "$MOPRO_ADAPTER" = "circom" ]; then export CFLAGS="${CFLAGS:+$CFLAGS }-std=gnu17"; fi
                   "$GITHUB_WORKSPACE/bin/mopro" build \
                     --mode release \
                     --platforms android \
@@ -390,13 +391,12 @@ jobs:
                   project-name: mopro-example-${{ matrix.adapter }}
                   destination: ${{ runner.temp }}
 
-            - name: Compile Circom C as gnu17 on Linux
-              if: runner.os == 'Linux' && matrix.adapter == 'circom'
-              run: echo "CFLAGS=${CFLAGS:+$CFLAGS }-std=gnu17" >> "$GITHUB_ENV"
-
             - name: Build Flutter (release)
               working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}
+              env:
+                  MOPRO_ADAPTER: ${{ matrix.adapter }}
               run: |
+                  if [ "$RUNNER_OS" = "Linux" ] && [ "$MOPRO_ADAPTER" = "circom" ]; then export CFLAGS="${CFLAGS:+$CFLAGS }-std=gnu17"; fi
                   "$GITHUB_WORKSPACE/bin/mopro" build \
                     --mode release \
                     --platforms flutter
