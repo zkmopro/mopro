@@ -317,10 +317,7 @@ jobs:
 
             - name: Build Android (release, x86_64)
               working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}
-              env:
-                  MOPRO_ADAPTER: ${{ matrix.adapter }}
               run: |
-                  if [ "$RUNNER_OS" = "Linux" ] && [ "$MOPRO_ADAPTER" = "circom" ]; then export CFLAGS="${CFLAGS:+$CFLAGS }-std=gnu17"; fi
                   "$GITHUB_WORKSPACE/bin/mopro" build \
                     --mode release \
                     --platforms android \
