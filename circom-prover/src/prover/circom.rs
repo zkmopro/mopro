@@ -1,4 +1,4 @@
-// This file is copied from https://github.dev/zkmopro/circom-compat/tree/wasm-delete
+// Based on https://github.com/zkmopro/circom-compat/tree/wasm-delete
 
 //! Helpers for converting Arkworks types to BigUint-tuples as expected by the
 //! Solidity Groth16 Verifier smart contracts

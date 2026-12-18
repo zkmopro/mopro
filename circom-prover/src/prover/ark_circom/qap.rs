@@ -1,4 +1,4 @@
-// This file is copied from https://github.dev/zkmopro/circom-compat/tree/wasm-delete
+// Based on https://github.com/zkmopro/circom-compat/tree/wasm-delete
 
 use ark_ff::PrimeField;
 use ark_groth16::r1cs_to_qap::{evaluate_constraint, LibsnarkReduction, R1CSToQAP};
@@ -6,11 +6,9 @@ use ark_poly::EvaluationDomain;
 use ark_relations::r1cs::{ConstraintMatrices, ConstraintSystemRef, SynthesisError};
 use rayon::prelude::*;
 
-/// Implements the witness map used by snarkjs. The arkworks witness map calculates the
-/// coefficients of H through computing (AB-C)/Z in the evaluation domain and going back to the
-/// coefficients domain. snarkjs instead precomputes the Lagrange form of the powers of tau bases
-/// in a domain twice as large and the witness map is computed as the odd coefficients of (AB-C)
-/// in that domain. This serves as HZ when computing the C proof element.
+/// Witness map that matches snarkjs, which takes H as the odd coefficients of (AB-C) over a domain
+/// twice as large and uses it as HZ for the C proof element. Arkworks' default map computes
+/// (AB-C)/Z in the evaluation domain instead.
 pub struct CircomReduction;
 
 impl R1CSToQAP for CircomReduction {

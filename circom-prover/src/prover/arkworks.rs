@@ -23,9 +23,7 @@ pub fn generate_circom_proof(
     zkey_path: String,
     witness_thread: JoinHandle<Vec<BigUint>>,
 ) -> Result<CircomProof> {
-    // here we make a loader just to get the groth16 header
-    // this header tells us what curve the zkey was compiled for
-    // this loader will only load the first few bytes
+    // Read only the zkey's Groth16 header to learn which curve the key uses.
     let mut header_reader = ZkeyHeaderReader::new(&zkey_path);
     header_reader.read();
     let file = File::open(&zkey_path)?;

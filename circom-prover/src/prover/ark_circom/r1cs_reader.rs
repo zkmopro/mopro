@@ -1,7 +1,7 @@
-// This file is copied from https://github.dev/zkmopro/circom-compat/tree/wasm-delete
+// Based on https://github.com/zkmopro/circom-compat/tree/wasm-delete
 
 //! R1CS circom file reader
-//! Copied from <https://github.com/poma/zkutil>
+//! Based on <https://github.com/poma/zkutil>
 //! Spec: <https://github.com/iden3/r1csfile/blob/master/doc/r1cs_bin_format.md>
 use byteorder::{LittleEndian, ReadBytesExt};
 use std::io::{Error, ErrorKind};
@@ -224,9 +224,7 @@ fn read_constraints<R: Read, E: Pairing>(
     size: u64,
     header: &Header,
 ) -> IoResult<Vec<Constraints<E>>> {
-    // Calculate expected size: each constraint has 3 constraint vectors (A, B, C)
-    // Each constraint vector has a variable number of terms, but we need to read the data to validate
-    // For now, we'll implement a basic size check to ensure we don't read beyond the section
+    // Constraint vectors vary in length, so only a minimum section size can be checked up front.
     let expected_min_size = header.n_constraints as u64 * 12; // Minimum 4 bytes per constraint vector count (3 vectors per constraint)
     if size < expected_min_size {
         return Err(IoError(Error::new(

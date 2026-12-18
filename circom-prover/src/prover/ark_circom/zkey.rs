@@ -1,4 +1,4 @@
-// This file is copied from https://github.dev/zkmopro/circom-compat/tree/wasm-delete
+// Based on https://github.com/zkmopro/circom-compat/tree/wasm-delete
 
 //! ZKey Parsing
 //!
@@ -478,16 +478,8 @@ pub struct ZkeyHeaderReader {
     pub r: BigUint,
 }
 
-// This implementation loads only the first few bytes
-// of the zkey file to get the groth16 header.
-//
-// This header tells us what curve the zkey was built for.
-// This is difficult to do in zkey.rs because we define the
-// size if integers based on the type at the rust level, while
-// zkeys specify their integer sizes in the file.
-//
-// e.g. we need to use the integer size specified in the zkey to
-// determine what type to use in rust
+// Reads only the start of a zkey to get its Groth16 header, which tells which curve the key uses.
+// The integer sizes come from the file, so this reads them directly instead of using the typed parser.
 impl ZkeyHeaderReader {
     pub fn new(zkey_path: &str) -> Self {
         ZkeyHeaderReader {
