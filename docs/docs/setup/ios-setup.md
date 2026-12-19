@@ -74,8 +74,9 @@ extension ContentView {
         //
         // The generateCircomProof function accepts an absolute path
         // to the zkey, and a JSON string of input names to values.
-        // A value can be an integer, a decimal string, or a nested
-        // array of them. Integers beyond 64 bits must be strings.
+        // With circom-prover 0.1.7 or later, a value can be a
+        // non-negative integer, a decimal string, or a nested array
+        // of them. Integers beyond 64 bits must be strings.
         let input_str: String = "{\"b\":[\"5\"],\"a\":[\"3\"]}"
 
         // Begin timing our proof generation

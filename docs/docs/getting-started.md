@@ -255,7 +255,7 @@ See more details in [flutter-app](https://github.com/zkmopro/flutter-app)
     }
     ```
 -   Ensure the circuit input matches your circuit's expected format.
-    The input is a JSON string (`String`). With `rust-witness` and `circom-prover` 0.1.7 or later, each value can be an integer, a decimal string, or a nested array of them. Integers beyond 64 bits must be strings. Older versions only accept arrays of strings.
+    The input is a JSON string (`String`). With `rust-witness` and `circom-prover` 0.1.7 or later, each value can be a non-negative integer, a decimal string, or a nested array of them. Integers beyond 64 bits must be strings. Older versions only accept arrays of strings.
     For example:
     ```rust
     "{

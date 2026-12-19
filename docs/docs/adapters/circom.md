@@ -243,7 +243,7 @@ circom-prover = { version= "0.1", features = ["circom-witnesscalc"] } # activate
 
 ```rust
 circom_prover::graph!(multiplier2, "../test-vectors/circom/multiplier2.bin");
-// The witness name (multiplier2) does not need to match the file name, and there are no restrictions on its format.
+// The witness name (multiplier2) must be a valid Rust identifier. It does not need to match the file name.
 // Then you will have a witness function called multiplier2_witness
 ```
 
