@@ -110,6 +110,11 @@ fn parse_coord(value: &str) -> Result<BigUint, MoproError> {
         .ok_or_else(|| MoproError::CircomError("invalid proof coordinate".to_string()))
 }
 
+fn parse_inputs(inputs: &[String]) -> Result<PublicInputs, MoproError> {
+    PublicInputs::parse_decimal(inputs)
+        .map_err(|_| MoproError::CircomError("invalid public input".to_string()))
+}
+
 impl TryFrom<G1> for CircomProverG1 {
     type Error = MoproError;
 
@@ -207,8 +212,7 @@ pub fn verify_circom_proof(
 ) -> Result<bool, MoproError> {
     let chosen_proof_lib = proof_lib.into();
     let proof = proof_result.proof.try_into()?;
-    let pub_inputs = PublicInputs::parse_decimal(&proof_result.inputs)
-        .map_err(|_| MoproError::CircomError("invalid public input".to_string()))?;
+    let pub_inputs = parse_inputs(&proof_result.inputs)?;
     CircomProver::verify(
         chosen_proof_lib,
         circom_prover::prover::CircomProof { proof, pub_inputs },
@@ -244,52 +248,69 @@ macro_rules! set_circom_circuits {
 mod tests {
     use super::*;
 
-    fn valid_proof_result() -> CircomProofResult {
-        let g1 = G1 {
-            x: "1".into(),
+    fn err_msg<T>(r: Result<T, MoproError>) -> String {
+        match r {
+            Err(MoproError::CircomError(msg)) => msg,
+            _ => panic!("expected CircomError"),
+        }
+    }
+
+    fn g1(x: &str) -> G1 {
+        G1 {
+            x: x.into(),
             y: "2".into(),
             z: "1".into(),
-        };
-        let g2 = G2 {
-            x: vec!["1".into(), "2".into()],
+        }
+    }
+
+    fn g2(x: Vec<String>) -> G2 {
+        G2 {
+            x,
             y: vec!["3".into(), "4".into()],
             z: vec!["1".into(), "0".into()],
+        }
+    }
+
+    #[test]
+    fn parse_coord_accepts_a_115_digit_value() {
+        let max = "9".repeat(115);
+        assert_eq!(parse_coord(&max).unwrap().to_string(), max);
+    }
+
+    #[test]
+    fn parse_coord_rejects_malformed_values() {
+        for bad in ["", "-1", "+1", "0x10", " 1", "1 ", "1_0", &"9".repeat(116)] {
+            err_msg(parse_coord(bad));
+        }
+        assert!(!err_msg(parse_coord("secret")).contains("secret"));
+    }
+
+    #[test]
+    fn proof_conversion_rejects_bad_coordinates() {
+        let proof = |a: G1, b: G2| CircomProof {
+            a,
+            b,
+            c: g1("1"),
+            protocol: "groth16".into(),
+            curve: "bn128".into(),
         };
-        CircomProofResult {
-            proof: CircomProof {
-                a: g1.clone(),
-                b: g2,
-                c: g1,
-                protocol: "groth16".into(),
-                curve: "bn128".into(),
-            },
-            inputs: vec!["6".into()],
-        }
-    }
-
-    fn verify_err(result: CircomProofResult) -> String {
-        match verify_circom_proof("missing.zkey".into(), result, ProofLib::Arkworks) {
-            Err(MoproError::CircomError(msg)) => msg,
-            other => panic!("expected CircomError, got {other:?}"),
-        }
+        let ok_g2 = g2(vec!["1".into(), "2".into()]);
+        assert!(CircomProverProof::try_from(proof(g1("1"), ok_g2.clone())).is_ok());
+        assert!(CircomProverProof::try_from(proof(g1("1x"), ok_g2)).is_err());
+        assert!(CircomProverProof::try_from(proof(g1("1"), g2(vec!["1".into()]))).is_err());
+        assert!(CircomProverProof::try_from(proof(
+            g1("1"),
+            g2(vec!["1".into(), "2".into(), "3".into()])
+        ))
+        .is_err());
     }
 
     #[test]
-    fn malformed_coordinate_is_an_error() {
-        for bad in ["", "-1", "0x10", " 1", "12 ", &"9".repeat(116), "secret!"] {
-            let mut r = valid_proof_result();
-            r.proof.a.x = bad.to_string();
-            assert!(!verify_err(r).contains("secret"));
-        }
-        let mut r = valid_proof_result();
-        r.proof.b.x = vec!["1".into()];
-        verify_err(r);
-    }
-
-    #[test]
-    fn malformed_input_is_an_error() {
-        let mut r = valid_proof_result();
-        r.inputs = vec!["not-a-number-secret".to_string()];
-        assert!(!verify_err(r).contains("secret"));
+    fn parse_inputs_rejects_malformed_values() {
+        assert!(parse_inputs(&["6".to_string()]).is_ok());
+        let msg = err_msg(parse_inputs(&["not-a-number-secret".to_string()]));
+        assert!(!msg.contains("secret"));
+        assert!(parse_inputs(&["".to_string()]).is_err());
+        assert!(parse_inputs(&["-1".to_string()]).is_err());
     }
 }

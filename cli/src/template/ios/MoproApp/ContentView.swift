@@ -26,7 +26,7 @@ struct ContentView: View {
   @State private var halo2PublicInputs: Data?
   @State private var generatedNoirProof: Data?
   @State private var noirVerificationKey: Data?
-  // Demo key from a single local setup; use a zkey from your own trusted setup in production.
+  // Demo key for testing only; use a zkey from your own trusted setup in production.
   private let zkeyPath = Bundle.main.path(forResource: "multiplier2_bls_final", ofType: "zkey")!
   private let srsPath = Bundle.main.path(forResource: "plonk_fibonacci_srs.bin", ofType: "")!
   private let vkPath = Bundle.main.path(forResource: "plonk_fibonacci_vk.bin", ofType: "")!
