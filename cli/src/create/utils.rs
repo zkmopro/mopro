@@ -234,8 +234,14 @@ const BLS_KEY: &str = "multiplier2_bls_final";
 /// True when the project registers the BN254 demo key but not the BLS12-381 one,
 /// as projects made by older CLI versions do.
 fn needs_bn254_demo_key(lib_rs: &str) -> bool {
-    lib_rs.contains(&format!("\"{BN254_KEY}.zkey\""))
-        && !lib_rs.contains(&format!("\"{BLS_KEY}.zkey\""))
+    registers_key(lib_rs, BN254_KEY) && !registers_key(lib_rs, BLS_KEY)
+}
+
+fn registers_key(lib_rs: &str, key: &str) -> bool {
+    let entry = format!("\"{key}.zkey\"");
+    lib_rs
+        .lines()
+        .any(|line| !line.trim_start().starts_with("//") && line.contains(&entry))
 }
 
 /// Points the app file at the BN254 demo key when the project does not register the BLS12-381 one.
@@ -267,6 +273,7 @@ mod demo_key_tests {
         assert!(needs_bn254_demo_key(BN));
         assert!(!needs_bn254_demo_key(""));
         assert!(!needs_bn254_demo_key(BLS));
+        assert!(needs_bn254_demo_key(&format!("{BN}\n    // {BLS}")));
     }
 
     #[test]

@@ -306,6 +306,42 @@ mod tests {
     }
 
     #[test]
+    fn verify_returns_an_error_for_every_malformed_field() {
+        let good = || CircomProofResult {
+            proof: CircomProof {
+                a: g1("1"),
+                b: g2(vec!["1".into(), "2".into()]),
+                c: g1("1"),
+                protocol: "groth16".into(),
+                curve: "bn128".into(),
+            },
+            inputs: vec!["6".into()],
+        };
+        let corrupt: [fn(&mut CircomProofResult); 9] = [
+            |r| r.proof.a.x = "bad".into(),
+            |r| r.proof.a.y = "bad".into(),
+            |r| r.proof.a.z = "bad".into(),
+            |r| r.proof.b.x[0] = "bad".into(),
+            |r| r.proof.b.y[1] = "bad".into(),
+            |r| r.proof.b.z[0] = "bad".into(),
+            |r| r.proof.c.x = "bad".into(),
+            |r| r.proof.c.y = "bad".into(),
+            |r| r.inputs[0] = "bad".into(),
+        ];
+        for (i, f) in corrupt.iter().enumerate() {
+            let mut result = good();
+            f(&mut result);
+            let msg = err_msg(verify_circom_proof(
+                "missing.zkey".into(),
+                result,
+                ProofLib::Arkworks,
+            ));
+            // A missing zkey also fails, but with a "Verification error".
+            assert!(!msg.starts_with("Verification error"), "case {i}: {msg}");
+        }
+    }
+
+    #[test]
     fn parse_inputs_rejects_malformed_values() {
         assert!(parse_inputs(&["6".to_string()]).is_ok());
         let msg = err_msg(parse_inputs(&["not-a-number-secret".to_string()]));
