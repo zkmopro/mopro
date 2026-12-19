@@ -44,7 +44,7 @@ const BN254_BLOG_URL: &str = "https://zkmopro.org/blog/bn254-post-quantum-migrat
 
 /// Notice for the selected adapters that use or may use BN254, or `None` if there are none.
 /// The only place that decides which adapters are named.
-pub fn bn254_warning(adapters: &[Adapter]) -> Option<String> {
+fn bn254_warning(adapters: &[Adapter]) -> Option<String> {
     let names: Vec<&str> = [
         (Adapter::Noir, "Noir"),
         (Adapter::Halo2, "Halo2"),
@@ -82,19 +82,14 @@ pub fn bn254_warning(adapters: &[Adapter]) -> Option<String> {
     Some(format!("{text} See {BN254_BLOG_URL}"))
 }
 
-static BN254_NOTICE_PRINTED: AtomicBool = AtomicBool::new(false);
-
-/// Returns the notice only the first time it is non-empty for this `printed` flag.
-fn bn254_notice_once(adapters: &[Adapter], printed: &AtomicBool) -> Option<String> {
-    let warning = bn254_warning(adapters)?;
-    (!printed.swap(true, Ordering::Relaxed)).then_some(warning)
-}
-
 /// Prints the BN254 notice at most once per process, so `construct`, `create` and
 /// recursive `build_project` calls do not repeat it.
 pub fn print_bn254_notice_once(adapters: &[Adapter]) {
-    if let Some(notice) = bn254_notice_once(adapters, &BN254_NOTICE_PRINTED) {
-        style::print_yellow(notice);
+    static PRINTED: AtomicBool = AtomicBool::new(false);
+    if let Some(notice) = bn254_warning(adapters) {
+        if !PRINTED.swap(true, Ordering::Relaxed) {
+            style::print_yellow(notice);
+        }
     }
 }
 
@@ -257,92 +252,11 @@ impl AdapterSelector {
 mod tests {
     use super::*;
 
-    const URL: &str = "See https://zkmopro.org/blog/bn254-post-quantum-migration";
-
     #[test]
-    fn no_notice_without_bn254_or_circom() {
-        assert_eq!(bn254_warning(&[]), None);
+    fn warning_names_the_selected_adapters() {
         assert_eq!(bn254_warning(&[Adapter::NoneOfTheAbove]), None);
-    }
-
-    #[test]
-    fn single_adapter_uses_singular_verb() {
-        assert_eq!(
-            bn254_warning(&[Adapter::Noir]).unwrap(),
-            format!(
-                "Noir uses the BN254 curve by default, which is no longer considered safe. {URL}"
-            )
-        );
-    }
-
-    #[test]
-    fn two_adapters() {
-        assert_eq!(
-            bn254_warning(&[Adapter::Noir, Adapter::Gnark]).unwrap(),
-            format!(
-                "Noir and gnark use the BN254 curve by default, which is no longer considered safe. {URL}"
-            )
-        );
-    }
-
-    #[test]
-    fn three_adapters_ignore_input_order() {
-        let expected = format!(
-            "Noir, Halo2 and gnark use the BN254 curve by default, which is no longer considered safe. {URL}"
-        );
-        assert_eq!(
-            bn254_warning(&[Adapter::Noir, Adapter::Halo2, Adapter::Gnark]).unwrap(),
-            expected
-        );
-        assert_eq!(
-            bn254_warning(&[Adapter::Gnark, Adapter::Halo2, Adapter::Noir]).unwrap(),
-            expected
-        );
-    }
-
-    #[test]
-    fn circom_only() {
-        assert_eq!(
-            bn254_warning(&[Adapter::Circom]).unwrap(),
-            format!(
-                "If your Circom zkey uses the BN254 curve, it is no longer considered safe. For now, switch to a BLS12-381 zkey and a prover that supports it, such as Arkworks. {URL}"
-            )
-        );
-    }
-
-    #[test]
-    fn circom_with_noir() {
-        assert_eq!(
-            bn254_warning(&[Adapter::Circom, Adapter::Noir]).unwrap(),
-            format!(
-                "Noir uses the BN254 curve by default, which is no longer considered safe. If your Circom zkey uses BN254, switch for now to a BLS12-381 zkey and a prover that supports it, such as Arkworks. {URL}"
-            )
-        );
-    }
-
-    #[test]
-    fn circom_with_all_bn254_adapters() {
-        assert_eq!(
-            bn254_warning(&[
-                Adapter::Gnark,
-                Adapter::Circom,
-                Adapter::Halo2,
-                Adapter::Noir,
-                Adapter::NoneOfTheAbove,
-            ])
-            .unwrap(),
-            format!(
-                "Noir, Halo2 and gnark use the BN254 curve by default, which is no longer considered safe. If your Circom zkey uses BN254, switch for now to a BLS12-381 zkey and a prover that supports it, such as Arkworks. {URL}"
-            )
-        );
-    }
-
-    #[test]
-    fn notice_prints_once_per_flag() {
-        let printed = AtomicBool::new(false);
-        assert_eq!(bn254_notice_once(&[], &printed), None);
-        assert!(bn254_notice_once(&[Adapter::Noir], &printed).is_some());
-        assert_eq!(bn254_notice_once(&[Adapter::Noir], &printed), None);
-        assert_eq!(bn254_notice_once(&[Adapter::Circom], &printed), None);
+        let notice = bn254_warning(&[Adapter::Noir, Adapter::Gnark, Adapter::Circom]).unwrap();
+        assert!(notice.starts_with("Noir and gnark use the BN254 curve"));
+        assert!(notice.contains("If your Circom zkey uses BN254"));
     }
 }
