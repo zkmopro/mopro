@@ -227,3 +227,60 @@ pub fn download_and_extract_template(url: &str, dest: &Path, platform: &str) -> 
 
     Ok(())
 }
+
+const BN254_KEY: &str = "multiplier2_final";
+const BLS_KEY: &str = "multiplier2_bls_final";
+
+/// True when the project registers the BN254 demo key but not the BLS12-381 one,
+/// as projects made by older CLI versions do.
+fn needs_bn254_demo_key(lib_rs: &str) -> bool {
+    lib_rs.contains(&format!("\"{BN254_KEY}.zkey\""))
+        && !lib_rs.contains(&format!("\"{BLS_KEY}.zkey\""))
+}
+
+/// Points the app file at the BN254 demo key when the project does not register the BLS12-381 one.
+pub fn match_app_to_registered_demo_key(project_dir: &Path, app_file: &Path) -> Result<()> {
+    let Some(lib_rs) = fs::read_to_string(project_dir.join("src/lib.rs")).ok() else {
+        return Ok(());
+    };
+    if !needs_bn254_demo_key(&lib_rs) {
+        return Ok(());
+    }
+    let app = fs::read_to_string(app_file)?;
+    fs::write(app_file, app.replace(BLS_KEY, BN254_KEY))?;
+    println!(
+        "The app uses the BN254 demo key because the project does not register the BLS12-381 one: https://zkmopro.org/blog/bn254-post-quantum-migration"
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+mod demo_key_tests {
+    use super::*;
+
+    const BN: &str = r#"("multiplier2_final.zkey", f),"#;
+    const BLS: &str = r#"("multiplier2_bls_final.zkey", g),"#;
+
+    #[test]
+    fn falls_back_only_when_bn254_alone_is_registered() {
+        assert!(!needs_bn254_demo_key(&format!("{BN}\n{BLS}")));
+        assert!(needs_bn254_demo_key(BN));
+        assert!(!needs_bn254_demo_key(""));
+        assert!(!needs_bn254_demo_key(BLS));
+    }
+
+    #[test]
+    fn rewrites_the_app_file_for_a_bn254_only_project() {
+        let dir = std::env::temp_dir().join(format!("mopro-demo-key-{}", std::process::id()));
+        fs::create_dir_all(dir.join("src")).unwrap();
+        let app = dir.join("App.swift");
+        fs::write(dir.join("src/lib.rs"), BN).unwrap();
+        fs::write(&app, "forResource: \"multiplier2_bls_final\"").unwrap();
+        match_app_to_registered_demo_key(&dir, &app).unwrap();
+        assert_eq!(
+            fs::read_to_string(&app).unwrap(),
+            "forResource: \"multiplier2_final\""
+        );
+        fs::remove_dir_all(&dir).unwrap();
+    }
+}

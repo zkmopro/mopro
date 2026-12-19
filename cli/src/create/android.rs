@@ -6,7 +6,10 @@ use include_dir::Dir;
 
 use super::Create;
 use crate::constants::Platform;
-use crate::create::utils::{check_bindings, copy_android_bindings, copy_embedded_dir, copy_keys};
+use crate::create::utils::{
+    check_bindings, copy_android_bindings, copy_embedded_dir, copy_keys,
+    match_app_to_registered_demo_key,
+};
 use crate::print::print_footer_message;
 use crate::style::print_bold;
 use crate::style::print_green_bold;
@@ -25,6 +28,10 @@ impl Create for Android {
         const ANDROID_TEMPLATE_DIR: Dir = include_dir!("$CARGO_MANIFEST_DIR/src/template/android");
         copy_embedded_dir(&ANDROID_TEMPLATE_DIR, &target_dir)?;
         let app_dir = target_dir.join("app");
+        match_app_to_registered_demo_key(
+            &project_dir,
+            &app_dir.join("src/main/java/com/example/moproapp/MultiplierComponent.kt"),
+        )?;
         if let Some(bindings_dir) = android_bindings_dir {
             copy_android_bindings(&bindings_dir, &app_dir, "java")?;
         } else {
