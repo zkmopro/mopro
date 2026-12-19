@@ -68,7 +68,7 @@ const AdditionalFeatureList = [
         title: "circom-prover",
         description: (
             <>
-                <a href="https://github.com/zkmopro/mopro/tree/main/circom-prover">
+                <a href="https://github.com/zkmopro/circom-prover">
                     circom-prover
                 </a>
                 : A Rust prover for{" "}

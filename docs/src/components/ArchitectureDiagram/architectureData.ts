@@ -262,7 +262,7 @@ export const architectureComponents: ComponentData[] = [
     color: '#FFFFFF',
     textColor: '#000000',
     category: 'middleware',
-    links: ['https://github.com/zkmopro/circom-compat', 'https://github.com/zkmopro/mopro/tree/main/circom-prover']
+    links: ['https://github.com/zkmopro/circom-compat', 'https://github.com/zkmopro/circom-prover']
   },
   {
     id: 'halo2',

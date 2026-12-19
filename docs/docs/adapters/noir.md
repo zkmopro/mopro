@@ -2,6 +2,10 @@
 
 Mopro supports the integration of [Noir](https://noir-lang.org/) circuits, enabling zero-knowledge proofs in native mobile applications with ease. This adapter builds upon foundational work from the [zkPassport](https://zkpassport.id/) team and streamlines cross-platform integration with performance, reliability, and developer experience in mind.
 
+:::warning
+The Noir adapter uses BN254 by default, which is no longer considered safe. See [BN254 Is No Longer Safe](/blog/bn254-post-quantum-migration).
+:::
+
 ## Samples
 
 You can explore real examples of how the Noir adapter works in these projects:

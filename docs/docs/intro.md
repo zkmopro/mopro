@@ -69,7 +69,7 @@ Mopro supports various ZK backendsâ€”even those not originally written in Rustâ€
 
 Examples include
 
--   [`circom-prover`](https://github.com/zkmopro/mopro/tree/main/circom-prover)
+-   [`circom-prover`](https://github.com/zkmopro/circom-prover)
 -   [`witnesscalc_adapter`](https://github.com/zkmopro/witnesscalc_adapter/tree/main/witnesscalc_adapter)
 -   [`rust-rapidsnark`](https://github.com/zkmopro/rust-rapidsnark/tree/main)
 -   [`noir-rs`](https://github.com/zkmopro/noir-rs).

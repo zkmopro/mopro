@@ -141,7 +141,7 @@ Each witness generator must be built within a project. You need to supply the re
 Here, we used [rust-witness](https://github.com/chancehudson/rust-witness) as an example.
 
 :::info
-To learn more about `witnesscalc` and `circom-witnesscalc` for Mopro, please check out [circom-prover](https://github.com/zkmopro/mopro/blob/main/circom-prover/README.md#advanced-usage).
+To learn more about `witnesscalc` and `circom-witnesscalc` for Mopro, please check out [circom-prover](https://github.com/zkmopro/circom-prover/blob/main/README.md#advanced-usage).
 :::
 
 Include the `rust-witness` in your Cargo.toml and add `circom-prover` in `Cargo.toml`:
@@ -160,7 +160,7 @@ In `build.rs`, add the following code to compile the witness generator wasm sour
 
 ```rust title="build.rs"
 fn main() {
-    rust_witness::transpile::transpile_wasm("../path to directory containing your wasm sources");
+    rust_witness::transpile::transpile_wasm("../path to directory containing your wasm sources".to_string());
     // e.g. rust_witness::transpile::transpile_wasm("./test-vectors".to_string());
     // The directory should contain the following files:
     // - <circuit name>.wasm

@@ -46,12 +46,12 @@ mopro_ffi::app!();
 // Circom adapter
 rust_witness::witness!(multiplier2);
 
-mopro_ffi::set_circom_circuits! {
-    ("multiplier2_final.zkey", mopro_ffi::witness::WitnessFn::RustWitness(multiplier2_witness)),
+crate::set_circom_circuits! {
+    ("multiplier2_final.zkey", circom_prover::witness::WitnessFn::RustWitness(multiplier2_witness)),
 }
 
 // Halo2 adapter
-mopro_ffi::set_halo2_circuits! {
+crate::set_halo2_circuits! {
     ("plonk_fibonacci_pk.bin", plonk_fibonacci::prove, "plonk_fibonacci_vk.bin", plonk_fibonacci::verify),
 }
 ```

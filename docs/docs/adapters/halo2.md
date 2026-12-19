@@ -2,6 +2,10 @@
 
 Mopro supports the use of Halo2 circuits, allowing for both the Halo2 library from Zcash and the PSE's Halo2 fork. To effectively work with Halo2 circuits in Mopro, you will need to understand how to generate proving and verifying keys as well as how Halo2 circuits work, and have some experience in Rust. For more details, please refer to the [Halo2 documentation](https://zcash.github.io/halo2/).
 
+:::warning
+Whether a Halo2 circuit is affected depends on its curve. Circuits on BN254 (`bn256`) are no longer considered safe. See [BN254 Is No Longer Safe](/blog/bn254-post-quantum-migration).
+:::
+
 ## Samples
 
 Please follow the mopro CLI [getting started](/docs/getting-started) and select the **Halo2** adapter to see how to implement a Halo2 circuit using mopro.

@@ -54,7 +54,7 @@ rust_witness::witness!(your_circuit);
 
 ### 6. Proof Generation Example
 
-See the [circom-prover README](https://github.com/zkmopro/mopro/blob/main/circom-prover/README.md) for how to generate and verify proofs using these files.
+See the [circom-prover README](https://github.com/zkmopro/circom-prover/blob/main/README.md) for how to generate and verify proofs using these files.
 
 ---
 
@@ -231,7 +231,7 @@ type CircomWitnessCalcWtnsFn = fn(&str) -> anyhow::Result<Vec<u8>>;
 
 -   Activate `circom-witnesscalc` Feature
 
-To use it, you only need to activate the `circom-witnesscalc` feature in `mopro-ffi` in your `Cargo.toml`.
+To use it, you only need to activate the `circom-witnesscalc` feature of `circom-prover` in your `Cargo.toml`.
 
 ```toml
 [dependencies]
@@ -239,12 +239,11 @@ To use it, you only need to activate the `circom-witnesscalc` feature in `mopro-
 circom-prover = { version= "0.1", features = ["circom-witnesscalc"] } # activate circom-witnesscalc feature
 ```
 
--   Use the Mopro helper to enable the graph functionality in your project.
+-   Use the `graph!` macro from `circom-prover` to load the graph. The path is relative to the file that calls it.
 
 ```rust
-const GRAPH_PATH: &str = "./test-vectors/circom/multiplier2.bin";
-mopro_ffi::graph!(multiplier2, &GRAPH_PATH)
-// The witness name (multiplier2) does not need to match the file name, and there are no restrictions on its format.
+circom_prover::graph!(multiplier2, "../test-vectors/circom/multiplier2.bin");
+// The witness name (multiplier2) must be a valid Rust identifier. It does not need to match the file name.
 // Then you will have a witness function called multiplier2_witness
 ```
 
