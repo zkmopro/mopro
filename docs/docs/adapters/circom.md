@@ -54,7 +54,7 @@ rust_witness::witness!(your_circuit);
 
 ### 6. Proof Generation Example
 
-See the [circom-prover README](https://github.com/zkmopro/mopro/blob/main/circom-prover/README.md) for how to generate and verify proofs using these files.
+See the [circom-prover README](https://github.com/zkmopro/circom-prover/blob/main/README.md) for how to generate and verify proofs using these files.
 
 ---
 
@@ -242,8 +242,7 @@ circom-prover = { version= "0.1", features = ["circom-witnesscalc"] } # activate
 -   Use the Mopro helper to enable the graph functionality in your project.
 
 ```rust
-const GRAPH_PATH: &str = "./test-vectors/circom/multiplier2.bin";
-mopro_ffi::graph!(multiplier2, &GRAPH_PATH)
+mopro_ffi::graph!(multiplier2, "./test-vectors/circom/multiplier2.bin")
 // The witness name (multiplier2) does not need to match the file name, and there are no restrictions on its format.
 // Then you will have a witness function called multiplier2_witness
 ```

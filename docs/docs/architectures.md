@@ -33,7 +33,7 @@ Different platforms use different architectures. This section will guide you in 
 | :-----------------------: | :------------------------------------: | :-------------------------------------: | :------------------: | :---------------------: |
 |    `aarch64-apple-ios`    |                   ✅                   |                   ✅                    |          ✅          |           ✅            |
 |  `aarch64-apple-ios-sim`  |                   ✅                   |                   ✅                    |          ✅          |           ✅            |
-|    `x86_64-apple-ios`     |                   ✅                   |                   ✅                    |          ✅          |           ✅            |
+|    `x86_64-apple-ios`     |                   ✅                   |                   ❌                    |          ✅          |           ✅            |
 |  `x86_64-linux-android`   |                   ✅                   |                   ✅                    |          ✅          |           ✅            |
 |   `i686-linux-android`    |                   ✅                   |                   ❌                    |          ✅          |           ❌            |
 | `armv7-linux-androideabi` |                   ✅                   |                   ❌                    |          ✅          |           ❌            |

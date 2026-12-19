@@ -255,7 +255,7 @@ See more details in [flutter-app](https://github.com/zkmopro/flutter-app)
     }
     ```
 -   Ensure the circuit input matches your circuit's expected format.
-    Currently, only _a flat (one-dimensional) JSON string mapping_ (`String`) is supported.
+    The input is a JSON string (`String`). With `rust-witness`, each value can be an integer, a decimal string, or a nested array of them. Integers beyond 64 bits must be strings.
     For example:
     ```rust
     "{
