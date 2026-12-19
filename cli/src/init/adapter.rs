@@ -1,6 +1,7 @@
 use super::{circom::Circom, gnark::Gnark, halo2::Halo2, noir::Noir};
 use crate::init::proving_system::{replace_test_bindings_lib_import, ProvingSystem};
 use crate::{select::multi_select, style};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum Adapter {
@@ -11,7 +12,7 @@ pub enum Adapter {
     NoneOfTheAbove,
 }
 
-pub(super) const ADAPTERS: [Adapter; 5] = [
+pub(crate) const ADAPTERS: [Adapter; 5] = [
     Adapter::Circom,
     Adapter::Halo2,
     Adapter::Noir,
@@ -36,6 +37,59 @@ impl Adapter {
 
     pub fn from_idx(idx: usize) -> Self {
         ADAPTERS[idx]
+    }
+}
+
+const BN254_BLOG_URL: &str = "https://zkmopro.org/blog/bn254-post-quantum-migration";
+
+/// Notice for the selected adapters that use or may use BN254, or `None` if there are none.
+/// The only place that decides which adapters are named.
+fn bn254_warning(adapters: &[Adapter]) -> Option<String> {
+    let names: Vec<&str> = [
+        (Adapter::Noir, "Noir"),
+        (Adapter::Halo2, "Halo2"),
+        (Adapter::Gnark, "gnark"),
+    ]
+    .iter()
+    .filter(|(adapter, _)| adapters.contains(adapter))
+    .map(|(_, name)| *name)
+    .collect();
+    let circom = adapters.contains(&Adapter::Circom);
+
+    // The CLI never reads zkeys, so the Circom line is conditional advice.
+    let text = match (names.as_slice(), circom) {
+        ([], false) => return None,
+        ([], true) => "If your Circom zkey uses the BN254 curve, it is no longer considered safe. \
+                       For now, switch to a BLS12-381 zkey and a prover that supports it, such as Arkworks."
+            .to_string(),
+        (names, circom) => {
+            let (subject, verb) = match names {
+                [only] => (only.to_string(), "uses"),
+                [rest @ .., last] => (format!("{} and {}", rest.join(", "), last), "use"),
+                [] => unreachable!(),
+            };
+            let mut text = format!(
+                "{subject} {verb} the BN254 curve by default, which is no longer considered safe."
+            );
+            if circom {
+                text.push_str(
+                    " If your Circom zkey uses BN254, switch for now to a BLS12-381 zkey and a prover that supports it, such as Arkworks.",
+                );
+            }
+            text
+        }
+    };
+    Some(format!("{text} See {BN254_BLOG_URL}"))
+}
+
+/// Prints the BN254 notice at most once per process, so `construct`, `create` and
+/// recursive `build_project` calls do not repeat it.
+pub fn print_bn254_notice_once(adapters: &[Adapter]) {
+    static PRINTED: AtomicBool = AtomicBool::new(false);
+    if let Some(notice) = bn254_warning(adapters) {
+        if !PRINTED.swap(true, Ordering::Relaxed) {
+            style::print_yellow(notice);
+        }
     }
 }
 
@@ -191,5 +245,18 @@ impl AdapterSelector {
 
     pub fn contains(&self, adapter: Adapter) -> bool {
         self.adapters.contains(&adapter)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn warning_names_the_selected_adapters() {
+        assert_eq!(bn254_warning(&[Adapter::NoneOfTheAbove]), None);
+        let notice = bn254_warning(&[Adapter::Noir, Adapter::Gnark, Adapter::Circom]).unwrap();
+        assert!(notice.starts_with("Noir and gnark use the BN254 curve"));
+        assert!(notice.contains("If your Circom zkey uses BN254"));
     }
 }

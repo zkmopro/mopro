@@ -1,5 +1,5 @@
 use crate::config::{read_config, write_config, Config};
-use crate::init::adapter::ADAPTERS;
+use crate::init::adapter::{print_bn254_notice_once, ADAPTERS};
 use crate::print::print_init_instructions;
 use adapter::{Adapter, AdapterSelector};
 use anyhow::Result;
@@ -86,6 +86,7 @@ pub fn init_project(
     }
     // Read & Write config for selected adapter
     let mut config = read_config(&config_path)?;
+    let selected_adapters = adapter_sel.adapters.clone();
     for adapter in adapter_sel.adapters {
         config
             .target_adapters
@@ -93,6 +94,8 @@ pub fn init_project(
             .insert(adapter.as_str().to_string());
     }
     write_config(&config_path, &config)?;
+
+    print_bn254_notice_once(&selected_adapters);
 
     // Print out the instructions
     if !quiet {

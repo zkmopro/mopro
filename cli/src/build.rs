@@ -13,7 +13,7 @@ use crate::config::read_config;
 use crate::config::write_config;
 use crate::config::Config;
 use crate::constants::Platform;
-use crate::init::adapter::Adapter;
+use crate::init::adapter::{print_bn254_notice_once, Adapter, ADAPTERS};
 use crate::print::print_build_success_message;
 use crate::style;
 use crate::style::blue_bold;
@@ -54,6 +54,12 @@ pub fn build_project(
         write_config(&config_path, &default_config)?;
     }
     let mut config = read_config(&config_path)?;
+
+    let selected_adapters: Vec<Adapter> = ADAPTERS
+        .into_iter()
+        .filter(|&adapter| config.adapter_contains(adapter))
+        .collect();
+    print_bn254_notice_once(&selected_adapters);
 
     // Mode selection, select `release` or `debug`
     let mode: Mode = resolve_mode(arg_mode, &mut config)?;

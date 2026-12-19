@@ -122,6 +122,10 @@ See more details about the architectures in [Architectures](./architectures.md) 
 :::
 
 :::warning
+`mopro init` and `mopro build` print a BN254 notice, once per command, when the project uses Circom, Noir, Halo2, or gnark. Noir, Halo2, and gnark use BN254 by default (for Halo2, it depends on your circuit's curve). The Circom line is advice based on your adapter choice: the CLI does not inspect your zkey, so it applies only if your zkey uses BN254. In that case, use a BLS12-381 zkey with a prover that supports it, such as Arkworks. Not every Rapidsnark version supports BLS12-381. BLS12-381 is a temporary defense, not post-quantum security. See the [blog post](/blog/bn254-post-quantum-migration).
+:::
+
+:::warning
 The process of building bindings may take a few minutes.
 :::
 
