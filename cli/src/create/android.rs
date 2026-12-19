@@ -8,7 +8,7 @@ use super::Create;
 use crate::constants::Platform;
 use crate::create::utils::{
     check_bindings, copy_android_bindings, copy_embedded_dir, copy_keys,
-    match_app_to_registered_demo_key,
+    match_app_to_registered_demo_key, BLS_KEY,
 };
 use crate::print::print_footer_message;
 use crate::style::print_bold;
@@ -30,7 +30,8 @@ impl Create for Android {
         let app_dir = target_dir.join("app");
         match_app_to_registered_demo_key(
             &project_dir,
-            &app_dir.join("src/main/java/com/example/moproapp/MultiplierComponent.kt"),
+            &[&app_dir.join("src/main/java/com/example/moproapp/MultiplierComponent.kt")],
+            BLS_KEY,
         )?;
         if let Some(bindings_dir) = android_bindings_dir {
             copy_android_bindings(&bindings_dir, &app_dir, "java")?;

@@ -7,7 +7,7 @@ use super::Create;
 use crate::constants::Platform;
 use crate::create::utils::{
     check_bindings, copy_embedded_dir, copy_ios_bindings, copy_keys,
-    match_app_to_registered_demo_key,
+    match_app_to_registered_demo_key, BLS_KEY,
 };
 use crate::print::print_footer_message;
 use crate::style::print_bold;
@@ -34,7 +34,8 @@ impl Create for Ios {
         copy_embedded_dir(&IOS_TEMPLATE_DIR, &target_dir)?;
         match_app_to_registered_demo_key(
             &project_dir,
-            &target_dir.join("MoproApp/ContentView.swift"),
+            &[&target_dir.join("MoproApp/ContentView.swift")],
+            BLS_KEY,
         )?;
 
         if let Some(bindings_dir) = ios_bindings_dir {

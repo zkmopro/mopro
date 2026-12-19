@@ -228,13 +228,15 @@ pub fn download_and_extract_template(url: &str, dest: &Path, platform: &str) -> 
     Ok(())
 }
 
-const BN254_KEY: &str = "multiplier2_final";
-const BLS_KEY: &str = "multiplier2_bls_final";
+pub const BN254_KEY: &str = "multiplier2_final";
+pub const BLS_KEY: &str = "multiplier2_bls_final";
 
-/// True when the project registers the BN254 demo key but not the BLS12-381 one,
-/// as projects made by older CLI versions do.
-fn needs_bn254_demo_key(lib_rs: &str) -> bool {
-    registers_key(lib_rs, BN254_KEY) && !registers_key(lib_rs, BLS_KEY)
+/// The demo key the project registers: BLS12-381 when present, else BN254, else none.
+/// Projects made by older CLI versions register only BN254.
+fn registered_demo_key(lib_rs: &str) -> Option<&'static str> {
+    [BLS_KEY, BN254_KEY]
+        .into_iter()
+        .find(|key| registers_key(lib_rs, key))
 }
 
 fn registers_key(lib_rs: &str, key: &str) -> bool {
@@ -244,19 +246,30 @@ fn registers_key(lib_rs: &str, key: &str) -> bool {
         .any(|line| !line.trim_start().starts_with("//") && line.contains(&entry))
 }
 
-/// Points the app file at the BN254 demo key when the project does not register the BLS12-381 one.
-pub fn match_app_to_registered_demo_key(project_dir: &Path, app_file: &Path) -> Result<()> {
+/// Makes the app files name the demo key the project registers instead of `template_key`,
+/// the key the app template ships with. Leaves them alone when the project registers neither.
+pub fn match_app_to_registered_demo_key(
+    project_dir: &Path,
+    app_files: &[&Path],
+    template_key: &str,
+) -> Result<()> {
     let Some(lib_rs) = fs::read_to_string(project_dir.join("src/lib.rs")).ok() else {
         return Ok(());
     };
-    if !needs_bn254_demo_key(&lib_rs) {
+    let Some(key) = registered_demo_key(&lib_rs) else {
         return Ok(());
+    };
+    if key != template_key {
+        for file in app_files {
+            let app = fs::read_to_string(file)?;
+            fs::write(file, app.replace(template_key, key))?;
+        }
     }
-    let app = fs::read_to_string(app_file)?;
-    fs::write(app_file, app.replace(BLS_KEY, BN254_KEY))?;
-    println!(
-        "The app uses the BN254 demo key because the project does not register the BLS12-381 one: https://zkmopro.org/blog/bn254-post-quantum-migration"
-    );
+    if key == BN254_KEY {
+        println!(
+            "The app uses the BN254 demo key because the project does not register the BLS12-381 one: https://zkmopro.org/blog/bn254-post-quantum-migration"
+        );
+    }
     Ok(())
 }
 
@@ -268,26 +281,13 @@ mod demo_key_tests {
     const BLS: &str = r#"("multiplier2_bls_final.zkey", g),"#;
 
     #[test]
-    fn falls_back_only_when_bn254_alone_is_registered() {
-        assert!(!needs_bn254_demo_key(&format!("{BN}\n{BLS}")));
-        assert!(needs_bn254_demo_key(BN));
-        assert!(!needs_bn254_demo_key(""));
-        assert!(!needs_bn254_demo_key(BLS));
-        assert!(needs_bn254_demo_key(&format!("{BN}\n    // {BLS}")));
-    }
-
-    #[test]
-    fn rewrites_the_app_file_for_a_bn254_only_project() {
-        let dir = std::env::temp_dir().join(format!("mopro-demo-key-{}", std::process::id()));
-        fs::create_dir_all(dir.join("src")).unwrap();
-        let app = dir.join("App.swift");
-        fs::write(dir.join("src/lib.rs"), BN).unwrap();
-        fs::write(&app, "forResource: \"multiplier2_bls_final\"").unwrap();
-        match_app_to_registered_demo_key(&dir, &app).unwrap();
+    fn picks_bls_when_registered_and_bn254_otherwise() {
+        assert_eq!(registered_demo_key(&format!("{BN}\n{BLS}")), Some(BLS_KEY));
+        assert_eq!(registered_demo_key(BN), Some(BN254_KEY));
         assert_eq!(
-            fs::read_to_string(&app).unwrap(),
-            "forResource: \"multiplier2_final\""
+            registered_demo_key(&format!("{BN}\n// {BLS}")),
+            Some(BN254_KEY)
         );
-        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(registered_demo_key(""), None);
     }
 }

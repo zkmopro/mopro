@@ -442,6 +442,10 @@ jobs:
               working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}
               run: cd flutter && flutter pub get
 
+            - name: Analyze flutter app
+              working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}/flutter
+              run: dart analyze --no-fatal-warnings --no-fatal-infos lib integration_test
+
     cli_create_react_native:
         needs: cli_build
         strategy:

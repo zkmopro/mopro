@@ -1,7 +1,10 @@
 use super::Create;
 use crate::config::read_config;
 use crate::constants::Platform;
-use crate::create::utils::{check_bindings, copy_dir, copy_keys, download_and_extract_template};
+use crate::create::utils::{
+    check_bindings, copy_dir, copy_keys, download_and_extract_template,
+    match_app_to_registered_demo_key, BN254_KEY,
+};
 use crate::print::print_footer_message;
 use crate::style::print_green_bold;
 
@@ -48,6 +51,11 @@ impl Create for ReactNative {
         fs::create_dir(&assets_dir)?;
 
         copy_keys(assets_dir)?;
+        match_app_to_registered_demo_key(
+            &project_dir,
+            &[&target_dir.join("src/App.tsx")],
+            BN254_KEY,
+        )?;
 
         // The downloaded scaffold's `android/gradle.properties` defaults
         // `reactNativeArchitectures` to all four ABIs, but the bindings dir
