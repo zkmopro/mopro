@@ -56,6 +56,32 @@ rust_witness::witness!(your_circuit);
 
 See the [circom-prover README](https://github.com/zkmopro/circom-prover/blob/main/README.md) for how to generate and verify proofs using these files.
 
+## Use BLS12-381
+
+BN254 is no longer considered safe. Proving on BLS12-381 is a temporary defense, not post-quantum security. See [BN254 Is No Longer Safe](/blog/bn254-post-quantum-migration).
+
+Circom projects created with Mopro CLI 0.3.8 or later include a BLS12-381 demo key. To use BLS12-381 for your own circuit, change steps 1 and 2:
+
+1. Compile the circuit with the `bls12381` prime:
+
+    ```sh
+    circom <your_circuit>.circom --wasm --r1cs -p bls12381 -o <output_dir>
+    ```
+
+2. Make the `zkey` with snarkjs on a `bls12381` powers of tau:
+
+    ```sh
+    snarkjs powersoftau new bls12381 <power> pot_0000.ptau
+    snarkjs powersoftau contribute pot_0000.ptau pot_0001.ptau --name="Contributor Name"
+    snarkjs powersoftau prepare phase2 pot_0001.ptau pot_final.ptau
+    snarkjs groth16 setup <output_dir>/<your_circuit>.r1cs pot_final.ptau <output_dir>/<your_circuit>_0000.zkey
+    snarkjs zkey contribute <output_dir>/<your_circuit>_0000.zkey <output_dir>/<your_circuit>_final.zkey --name="Contributor Name"
+    ```
+
+3. Register the `zkey` in `set_circom_circuits!` like any other circuit. The prover reads the curve from the `zkey`.
+
+Use `circom-prover` 0.1.7 or later. Versions before 0.1.6 produce invalid BLS12-381 proofs. Both Arkworks and Rapidsnark support BLS12-381.
+
 ---
 
 ## Samples
@@ -255,8 +281,9 @@ For example:
 
 ```rust
 crate::set_circom_circuits! {
-    // using rust-witness
+    // using rust-witness, BN254 and BLS12-381 demo keys
     ("multiplier2_final.zkey", circom_prover::witness::WitnessFn::RustWitness(multiplier2_witness)),
+    ("multiplier2_bls_final.zkey", circom_prover::witness::WitnessFn::RustWitness(multiplier2bls_witness)),
     // using witnesscalc
     ("multiplier3_final.zkey", circom_prover::witness::WitnessFn::WitnessCalc(multiplier3_witness)),
     // using circom-witnesscalc

@@ -45,9 +45,11 @@ mopro_ffi::app!();
 
 // Circom adapter
 rust_witness::witness!(multiplier2);
+rust_witness::witness!(multiplier2bls);
 
 crate::set_circom_circuits! {
     ("multiplier2_final.zkey", circom_prover::witness::WitnessFn::RustWitness(multiplier2_witness)),
+    ("multiplier2_bls_final.zkey", circom_prover::witness::WitnessFn::RustWitness(multiplier2bls_witness)),
 }
 
 // Halo2 adapter
