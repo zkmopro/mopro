@@ -150,7 +150,7 @@ jobs:
                   MOPRO_ADAPTER: ${{ matrix.adapter }}
               run: |
                   if [ "$RUNNER_OS" = "Linux" ] && [ "$MOPRO_ADAPTER" = "circom" ]; then export CFLAGS="${CFLAGS:+$CFLAGS }-std=gnu17"; fi
-                  sed -i.bak 's/^circom-prover = "0.1.6"$/circom-prover = { version = "0.1.6", features = ["rapidsnark"] }/' Cargo.toml
+                  sed -i.bak 's/^circom-prover = "0.1.7"$/circom-prover = { version = "0.1.7", features = ["rapidsnark"] }/' Cargo.toml
                   rm Cargo.toml.bak
                   grep -q 'features = \["rapidsnark"\]' Cargo.toml || {
                       echo "::error::failed to enable the rapidsnark feature; the circom-prover entry in cli/src/init/circom.rs may have changed"
@@ -188,7 +188,7 @@ jobs:
               if: matrix.adapter == 'circom'
               working-directory: ${{ runner.temp }}/mopro-example-circom
               run: |
-                  sed -i.bak 's/^circom-prover = "0.1.6"$/circom-prover = { version = "0.1.6", features = ["rapidsnark"] }/' Cargo.toml
+                  sed -i.bak 's/^circom-prover = "0.1.7"$/circom-prover = { version = "0.1.7", features = ["rapidsnark"] }/' Cargo.toml
                   rm Cargo.toml.bak
                   grep -q 'features = \["rapidsnark"\]' Cargo.toml || {
                       echo "::error::failed to enable the rapidsnark feature; the circom-prover entry in cli/src/init/circom.rs may have changed"
@@ -336,7 +336,7 @@ jobs:
               if: matrix.adapter == 'circom'
               working-directory: ${{ runner.temp }}/mopro-example-circom
               run: |
-                  sed -i.bak 's/^circom-prover = "0.1.6"$/circom-prover = { version = "0.1.6", features = ["rapidsnark"] }/' Cargo.toml
+                  sed -i.bak 's/^circom-prover = "0.1.7"$/circom-prover = { version = "0.1.7", features = ["rapidsnark"] }/' Cargo.toml
                   rm Cargo.toml.bak
                   grep -q 'features = \["rapidsnark"\]' Cargo.toml || {
                       echo "::error::failed to enable the rapidsnark feature; the circom-prover entry in cli/src/init/circom.rs may have changed"
