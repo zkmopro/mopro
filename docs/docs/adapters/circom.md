@@ -60,7 +60,7 @@ See the [circom-prover README](https://github.com/zkmopro/circom-prover/blob/mai
 
 BN254 is no longer considered safe. Proving on BLS12-381 is a temporary defense, not post-quantum security. See [BN254 Is No Longer Safe](/blog/bn254-post-quantum-migration).
 
-Circom projects created with Mopro CLI 0.3.8 or later include a BLS12-381 demo key. To use BLS12-381 for your own circuit, change steps 1 and 2:
+Circom projects created with [Mopro CLI 0.3.8](https://crates.io/crates/mopro-cli/0.3.8) or later include a BLS12-381 demo key. To use BLS12-381 for your own circuit, change steps 1 and 2:
 
 1. Compile the circuit with the `bls12381` prime:
 
@@ -68,19 +68,30 @@ Circom projects created with Mopro CLI 0.3.8 or later include a BLS12-381 demo k
     circom <your_circuit>.circom --wasm --r1cs -p bls12381 -o <output_dir>
     ```
 
-2. Make the `zkey` with snarkjs on a `bls12381` powers of tau:
+2. Get a ptau file for BLS12-381. BN254 files, such as `powersOfTau28_hez_final_21.ptau`, don't work with this curve.
+
+    - **For development**, make one yourself. Choose `<power>` so that 2^`<power>` is larger than the number of constraints in your circuit:
+
+        ```sh
+        snarkjs powersoftau new bls12381 <power> pot_0000.ptau
+        snarkjs powersoftau contribute pot_0000.ptau pot_0001.ptau --name="Contributor Name"
+        snarkjs powersoftau prepare phase2 pot_0001.ptau pot_final.ptau
+        ```
+
+    - **For production**, use a ceremony with many contributors, because someone who runs the whole setup alone can forge proofs. iden3 runs a public [BLS12-381 ceremony](https://github.com/iden3/powersoftau-bls12-381). It has no ready-to-use files yet, so follow its [guide](https://github.com/iden3/powersoftau-bls12-381/blob/main/prepare-phase-2.md) to prepare one.
+
+3. Make the `zkey`:
 
     ```sh
-    snarkjs powersoftau new bls12381 <power> pot_0000.ptau
-    snarkjs powersoftau contribute pot_0000.ptau pot_0001.ptau --name="Contributor Name"
-    snarkjs powersoftau prepare phase2 pot_0001.ptau pot_final.ptau
     snarkjs groth16 setup <output_dir>/<your_circuit>.r1cs pot_final.ptau <output_dir>/<your_circuit>_0000.zkey
     snarkjs zkey contribute <output_dir>/<your_circuit>_0000.zkey <output_dir>/<your_circuit>_final.zkey --name="Contributor Name"
     ```
 
-3. Register the `zkey` in `set_circom_circuits!` like any other circuit. The prover reads the curve from the `zkey`.
+    For production, have several people contribute to the `zkey` as well.
 
-Use `circom-prover` 0.1.7 or later. Versions before 0.1.6 produce invalid BLS12-381 proofs. Both Arkworks and Rapidsnark support BLS12-381.
+4. Register the `zkey` in `set_circom_circuits!` like any other circuit. The prover reads the curve from the `zkey`.
+
+Use `circom-prover` 0.1.7 or later. Versions before 0.1.6 produce invalid BLS12-381 proofs. In an existing project, run `cargo update -p circom-prover`. Both Arkworks and Rapidsnark support BLS12-381.
 
 ---
 
@@ -96,7 +107,7 @@ In your `Cargo.toml` file, ensure the `circom-prover` package is imported:
 
 ```toml
 [dependencies]
-circom-prover = "0.1"
+circom-prover = "0.1.7"
 # ...
 ```
 
@@ -148,6 +159,7 @@ test-vectors
 ├── circom
 │   ├── multiplier
 │   │   ├── multiplier2.wasm
+│   │   ├── multiplier2_bls.wasm
 │   │   └── multiplier3.wasm
 │   └── keccak256_256_test.wasm
 ...
@@ -171,6 +183,7 @@ To do so, in the `lib.rs` file, you can add the following:
 
 ```rust
 rust_witness::witness!(multiplier2);
+rust_witness::witness!(multiplier2bls);
 rust_witness::witness!(multiplier3);
 rust_witness::witness!(keccak256256test);
 ```
@@ -202,7 +215,7 @@ To use it, you must first add the `witnesscalc-adapter` crate to your `Cargo.tom
 ```toml
 [dependencies]
 # ...
-circom-prover = { version="0.1", features = ["witnesscalc"] } # activate witnesscalc feature
+circom-prover = { version = "0.1.7", features = ["witnesscalc"] } # activate witnesscalc feature
 witnesscalc-adapter = "0.1"
 
 [build-dependencies]
@@ -262,7 +275,7 @@ To use it, you only need to activate the `circom-witnesscalc` feature of `circom
 ```toml
 [dependencies]
 # ...
-circom-prover = { version= "0.1", features = ["circom-witnesscalc"] } # activate circom-witnesscalc feature
+circom-prover = { version = "0.1.7", features = ["circom-witnesscalc"] } # activate circom-witnesscalc feature
 ```
 
 -   Use the `graph!` macro from `circom-prover` to load the graph. The path is relative to the file that calls it.
@@ -333,11 +346,11 @@ Mopro now supports 2 Circom provers. You can find more information in [the blog 
 ```toml
 [dependencies]
 # ...
-circom-prover = { version= "0.1", features = ["rapidsnark"] } # activate rapidsnark feature
+circom-prover = { version = "0.1.7", features = ["rapidsnark"] } # activate rapidsnark feature
 
 [build-dependencies]
 # ...
-circom-prover = { version= "0.1", features = ["rapidsnark"] } # activate rapidsnark featurer
+circom-prover = { version = "0.1.7", features = ["rapidsnark"] } # activate rapidsnark feature
 ```
 
 ## Generate Proofs
