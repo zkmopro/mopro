@@ -75,9 +75,8 @@ fun MultiplierComponent() {
     }
 
     val inputStr = "{\"b\":[\"5\"],\"a\":[\"3\"]}"
-    // Anyone can forge proofs for this demo BLS12-381 key (test-only setup). Use a key from your own ceremony.
+    // Demo key from a single local setup; use a zkey from your own trusted setup in production.
     val zkeyPath = getFilePathFromAssets("multiplier2_bls_final.zkey")
-    val rapidsnarkZkeyPath = getFilePathFromAssets("multiplier2_final.zkey")
 
     val isBusy = isGeneratingCircomProof || isGeneratingRapidsnarkProof || isVerifyingProof
 
@@ -186,9 +185,11 @@ fun MultiplierComponent() {
                         Thread {
                             try {
                                 val startTime = System.currentTimeMillis()
-                                rapidsnarkRes = generateCircomProof(rapidsnarkZkeyPath, inputStr, ProofLib.RAPIDSNARK)
+                                rapidsnarkRes = generateCircomProof(zkeyPath, inputStr, ProofLib.RAPIDSNARK)
                                 val endTime = System.currentTimeMillis()
                                 provingTime = "${endTime - startTime} ms"
+                            } catch (e: Exception) {
+                                output = e.message ?: e.toString()
                             } finally {
                                 isGeneratingRapidsnarkProof = false
                             }
@@ -204,11 +205,13 @@ fun MultiplierComponent() {
                         Thread {
                             try {
                                 val startTime = System.currentTimeMillis()
-                                val v = verifyCircomProof(rapidsnarkZkeyPath, rapidsnarkRes, ProofLib.RAPIDSNARK)
+                                val v = verifyCircomProof(zkeyPath, rapidsnarkRes, ProofLib.RAPIDSNARK)
                                 val endTime = System.currentTimeMillis()
                                 verifyingTime = "${endTime - startTime} ms"
                                 valid = v.toString()
                                 output = rapidsnarkRes.inputs.toString()
+                            } catch (e: Exception) {
+                                output = e.message ?: e.toString()
                             } finally {
                                 isVerifyingProof = false
                             }

@@ -26,9 +26,8 @@ struct ContentView: View {
   @State private var halo2PublicInputs: Data?
   @State private var generatedNoirProof: Data?
   @State private var noirVerificationKey: Data?
-  // Anyone can forge proofs for this demo BLS12-381 key (test-only setup). Use a key from your own ceremony.
+  // Demo key from a single local setup; use a zkey from your own trusted setup in production.
   private let zkeyPath = Bundle.main.path(forResource: "multiplier2_bls_final", ofType: "zkey")!
-  private let rapidsnarkZkeyPath = Bundle.main.path(forResource: "multiplier2_final", ofType: "zkey")!
   private let srsPath = Bundle.main.path(forResource: "plonk_fibonacci_srs.bin", ofType: "")!
   private let vkPath = Bundle.main.path(forResource: "plonk_fibonacci_vk.bin", ofType: "")!
   private let pkPath = Bundle.main.path(forResource: "plonk_fibonacci_pk.bin", ofType: "")!
@@ -89,7 +88,7 @@ extension ContentView {
       let input_str: String = "{\"b\":[\"5\"],\"a\":[\"3\"]}"
 
       // Expected outputs
-      let outputs: [String] = [String(c)]
+      let outputs: [String] = [String(c), String(a)]
 
       let start = CFAbsoluteTimeGetCurrent()
 
@@ -167,7 +166,7 @@ extension ContentView {
 
       // Generate Proof
       let generateProofResult = try generateCircomProof(
-        zkeyPath: rapidsnarkZkeyPath, circuitInputs: input_str, proofLib: ProofLib.rapidsnark)
+        zkeyPath: zkeyPath, circuitInputs: input_str, proofLib: ProofLib.rapidsnark)
       assert(!generateProofResult.proof.a.x.isEmpty, "Proof should not be empty")
       assert(outputs == generateProofResult.inputs, "Circuit outputs mismatch the expected outputs")
 
@@ -199,7 +198,7 @@ extension ContentView {
       let start = CFAbsoluteTimeGetCurrent()
 
       let isValid = try verifyCircomProof(
-        zkeyPath: rapidsnarkZkeyPath,
+        zkeyPath: zkeyPath,
         proofResult: CircomProofResult(proof: proof, inputs: inputs), proofLib: ProofLib.rapidsnark)
       let end = CFAbsoluteTimeGetCurrent()
       let timeTaken = end - start
