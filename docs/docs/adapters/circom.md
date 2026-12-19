@@ -70,7 +70,7 @@ Circom projects created with [Mopro CLI 0.3.8](https://crates.io/crates/mopro-cl
 
 2. Get a ptau file for BLS12-381. BN254 files, such as `powersOfTau28_hez_final_21.ptau`, don't work with this curve.
 
-    - **For development**, make one yourself. Choose `<power>` so that 2^`<power>` is larger than the number of constraints in your circuit:
+    - **For development**, make one yourself. Choose `<power>` so that 2^`<power>` is larger than your circuit's constraints, public inputs and outputs added together:
 
         ```sh
         snarkjs powersoftau new bls12381 <power> pot_0000.ptau
@@ -80,10 +80,10 @@ Circom projects created with [Mopro CLI 0.3.8](https://crates.io/crates/mopro-cl
 
     - **For production**, use a ceremony with many contributors, because someone who runs the whole setup alone can forge proofs. iden3 runs a public [BLS12-381 ceremony](https://github.com/iden3/powersoftau-bls12-381). It has no ready-to-use files yet, so follow its [guide](https://github.com/iden3/powersoftau-bls12-381/blob/main/prepare-phase-2.md) to prepare one.
 
-3. Make the `zkey`:
+3. Make the `zkey`. `<ptau_file>` is the file from step 2: `pot_final.ptau` if you made it yourself, or the file you prepared from the ceremony.
 
     ```sh
-    snarkjs groth16 setup <output_dir>/<your_circuit>.r1cs pot_final.ptau <output_dir>/<your_circuit>_0000.zkey
+    snarkjs groth16 setup <output_dir>/<your_circuit>.r1cs <ptau_file> <output_dir>/<your_circuit>_0000.zkey
     snarkjs zkey contribute <output_dir>/<your_circuit>_0000.zkey <output_dir>/<your_circuit>_final.zkey --name="Contributor Name"
     ```
 
