@@ -14,7 +14,7 @@ mod witness {
 
 crate::set_circom_circuits! {
     ("multiplier2_final.zkey", circom_prover::witness::WitnessFn::RustWitness(witness::multiplier2_witness)),
-    // Anyone can forge proofs for this demo BLS12-381 key (test-only setup). Apps must use a key from their own ceremony.
+    // Demo key from a single local setup; use a zkey from your own trusted setup in production.
     ("multiplier2_bls_final.zkey", circom_prover::witness::WitnessFn::RustWitness(witness::multiplier2bls_witness)),
 }
 
@@ -39,7 +39,6 @@ mod circom_tests {
         assert!(verify_circom_proof(ZKEY_PATH.to_string(), proof, ProofLib::Arkworks).unwrap());
     }
 
-    // The BLS12-381 zkey exposes only c as a public signal.
     #[test]
     fn test_multiplier2_bls() {
         let circuit_inputs = "{\"a\":[\"3\"],\"b\":[\"5\"]}".to_string();
@@ -50,8 +49,25 @@ mod circom_tests {
         );
         assert!(result.is_ok());
         let proof = result.unwrap();
-        assert_eq!(proof.inputs, vec!["15"]);
+        assert_eq!(proof.inputs, vec!["15", "3"]);
         assert_eq!(proof.proof.curve, CURVE_BLS12_381);
         assert!(verify_circom_proof(BLS_ZKEY_PATH.to_string(), proof, ProofLib::Arkworks).unwrap());
+    }
+
+    #[test]
+    #[ignore = "needs circom-prover's `rapidsnark` feature, which the scaffold does not enable by default"]
+    fn test_multiplier2_bls_rapidsnark() {
+        let circuit_inputs = "{\"a\":[\"3\"],\"b\":[\"5\"]}".to_string();
+        let proof = generate_circom_proof(
+            BLS_ZKEY_PATH.to_string(),
+            circuit_inputs,
+            ProofLib::Rapidsnark,
+        )
+        .unwrap();
+        assert_eq!(proof.inputs, vec!["15", "3"]);
+        assert_eq!(proof.proof.curve, CURVE_BLS12_381);
+        assert!(
+            verify_circom_proof(BLS_ZKEY_PATH.to_string(), proof, ProofLib::Rapidsnark).unwrap()
+        );
     }
 }
