@@ -1,7 +1,9 @@
 package com.example.moproapp
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
@@ -44,6 +46,18 @@ class ExampleInstrumentedTest {
         }
     }
 
+    // Fails unless the verify button becomes enabled (proof generated) and verification reports "Valid: true".
+    private fun proveAndVerify(prefix: String, maxWaitSeconds: Long = 60) {
+        composeTestRule.onNodeWithTag("${prefix}GenerateProofButton").performClick()
+        composeTestRule.waitUntil(timeoutMillis = maxWaitSeconds * 1000) {
+            runCatching { composeTestRule.onNodeWithTag("${prefix}VerifyProofButton").assertIsEnabled() }.isSuccess
+        }
+        composeTestRule.onNodeWithTag("${prefix}VerifyProofButton").performClick()
+        composeTestRule.waitUntil(timeoutMillis = maxWaitSeconds * 1000) {
+            composeTestRule.onAllNodesWithText("Valid: true").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test
     fun useAppContext() {
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
@@ -53,14 +67,7 @@ class ExampleInstrumentedTest {
     @Test
     fun circomButtonClick() {
         composeTestRule.setContent { MultiplierComponent() }
-        
-        composeTestRule.onNodeWithTag("circomGenerateProofButton").performClick()
-        composeTestRule.onNodeWithTag("circomGenerateProofButton").assertIsDisplayed()
-        
-        waitForProofCompletion("circomVerifyProofButton", maxWaitSeconds = 10)
-        
-        composeTestRule.onNodeWithTag("circomVerifyProofButton").performClick()
-        composeTestRule.onNodeWithTag("circomVerifyProofButton").assertIsDisplayed()
+        proveAndVerify("circom")
     }
 
     @Test 
@@ -79,14 +86,7 @@ class ExampleInstrumentedTest {
     @Test
     fun rapidsnarkButtonClick() {
         composeTestRule.setContent { MultiplierComponent() }
-
-        composeTestRule.onNodeWithTag("rapidsnarkGenerateProofButton").performClick()
-        composeTestRule.onNodeWithTag("rapidsnarkGenerateProofButton").assertIsDisplayed()
-
-        waitForProofCompletion("rapidsnarkVerifyProofButton", maxWaitSeconds = 10)
-
-        composeTestRule.onNodeWithTag("rapidsnarkVerifyProofButton").performClick()
-        composeTestRule.onNodeWithTag("rapidsnarkVerifyProofButton").assertIsDisplayed()
+        proveAndVerify("rapidsnark")
     }
 
     @Test

@@ -75,7 +75,7 @@ fun MultiplierComponent() {
     }
 
     val inputStr = "{\"b\":[\"5\"],\"a\":[\"3\"]}"
-    // Demo key from a single local setup; use a zkey from your own trusted setup in production.
+    // Demo key for testing only; use a zkey from your own trusted setup in production.
     val zkeyPath = getFilePathFromAssets("multiplier2_bls_final.zkey")
 
     val isBusy = isGeneratingCircomProof || isGeneratingRapidsnarkProof || isVerifyingProof
@@ -130,6 +130,8 @@ fun MultiplierComponent() {
                                 res = generateCircomProof(zkeyPath, inputStr, ProofLib.ARKWORKS)
                                 val endTime = System.currentTimeMillis()
                                 provingTime = "${endTime - startTime} ms"
+                            } catch (e: Exception) {
+                                output = e.message ?: e.toString()
                             } finally {
                                 isGeneratingCircomProof = false
                             }
@@ -150,6 +152,8 @@ fun MultiplierComponent() {
                                 verifyingTime = "${endTime - startTime} ms"
                                 valid = v.toString()
                                 output = res.inputs.toString()
+                            } catch (e: Exception) {
+                                output = e.message ?: e.toString()
                             } finally {
                                 isVerifyingProof = false
                             }
