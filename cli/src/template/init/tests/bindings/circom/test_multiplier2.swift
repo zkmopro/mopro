@@ -34,6 +34,14 @@ do {
     assert(generateProofResult.proof.a.x.count > 0, "Proof should not be empty")
     assert(generateProofResult.inputs.count > 0, "Inputs should not be empty")
 
+    let blsZkeyPath = "../../../test-vectors/circom/multiplier2_bls_final.zkey"
+    let blsResult = try generateCircomProof(
+        zkeyPath: blsZkeyPath, circuitInputs: input_str, proofLib: ProofLib.arkworks)
+    assert(blsResult.inputs == [String(c), String(a)], "BLS12-381 circuit outputs mismatch the expected outputs")
+    assert(blsResult.proof.curve == "bls12381", "Proof should use BLS12-381")
+    let isBlsValid = try verifyCircomProof(zkeyPath: blsZkeyPath, proofResult: blsResult, proofLib: ProofLib.arkworks)
+    assert(isBlsValid, "BLS12-381 proof verification should succeed")
+
 } catch let error as MoproError {
     print("MoproError: \(error)")
     throw error

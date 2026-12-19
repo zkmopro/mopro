@@ -11,7 +11,7 @@ impl ProvingSystem for Circom {
     const ADAPTER: Adapter = Adapter::Circom;
 
     const DEPENDENCIES: &'static str = r#"
-circom-prover = "0.1"
+circom-prover = "0.1.7"
 rust-witness  = "0.1"
 num-bigint    = "0.4.0"
     "#;

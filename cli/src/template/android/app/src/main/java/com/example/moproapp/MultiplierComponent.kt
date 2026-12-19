@@ -59,9 +59,24 @@ fun MultiplierComponent() {
             )
         )
     }
+    var rapidsnarkRes by remember {
+        mutableStateOf(
+            CircomProofResult(
+                proof = CircomProof(
+                    a = G1(x = "", y = "", z = ""),
+                    b = G2(x = listOf(), y = listOf(), z = listOf()),
+                    c = G1(x = "", y = "", z = ""),
+                    protocol = "",
+                    curve = ""
+                ),
+                inputs = listOf()
+            )
+        )
+    }
 
     val inputStr = "{\"b\":[\"5\"],\"a\":[\"3\"]}"
-    val zkeyPath = getFilePathFromAssets("multiplier2_final.zkey")
+    // Demo key for testing only; use a zkey from your own trusted setup in production.
+    val zkeyPath = getFilePathFromAssets("multiplier2_bls_final.zkey")
 
     val isBusy = isGeneratingCircomProof || isGeneratingRapidsnarkProof || isVerifyingProof
 
@@ -115,6 +130,8 @@ fun MultiplierComponent() {
                                 res = generateCircomProof(zkeyPath, inputStr, ProofLib.ARKWORKS)
                                 val endTime = System.currentTimeMillis()
                                 provingTime = "${endTime - startTime} ms"
+                            } catch (e: Exception) {
+                                output = e.message ?: e.toString()
                             } finally {
                                 isGeneratingCircomProof = false
                             }
@@ -135,6 +152,8 @@ fun MultiplierComponent() {
                                 verifyingTime = "${endTime - startTime} ms"
                                 valid = v.toString()
                                 output = res.inputs.toString()
+                            } catch (e: Exception) {
+                                output = e.message ?: e.toString()
                             } finally {
                                 isVerifyingProof = false
                             }
@@ -170,9 +189,11 @@ fun MultiplierComponent() {
                         Thread {
                             try {
                                 val startTime = System.currentTimeMillis()
-                                res = generateCircomProof(zkeyPath, inputStr, ProofLib.RAPIDSNARK)
+                                rapidsnarkRes = generateCircomProof(zkeyPath, inputStr, ProofLib.RAPIDSNARK)
                                 val endTime = System.currentTimeMillis()
                                 provingTime = "${endTime - startTime} ms"
+                            } catch (e: Exception) {
+                                output = e.message ?: e.toString()
                             } finally {
                                 isGeneratingRapidsnarkProof = false
                             }
@@ -188,18 +209,20 @@ fun MultiplierComponent() {
                         Thread {
                             try {
                                 val startTime = System.currentTimeMillis()
-                                val v = verifyCircomProof(zkeyPath, res, ProofLib.RAPIDSNARK)
+                                val v = verifyCircomProof(zkeyPath, rapidsnarkRes, ProofLib.RAPIDSNARK)
                                 val endTime = System.currentTimeMillis()
                                 verifyingTime = "${endTime - startTime} ms"
                                 valid = v.toString()
-                                output = res.inputs.toString()
+                                output = rapidsnarkRes.inputs.toString()
+                            } catch (e: Exception) {
+                                output = e.message ?: e.toString()
                             } finally {
                                 isVerifyingProof = false
                             }
                         }.start()
                     },
                     modifier = Modifier.fillMaxWidth().testTag("rapidsnarkVerifyProofButton"),
-                    enabled = !isBusy && res.proof.a.x.isNotEmpty()
+                    enabled = !isBusy && rapidsnarkRes.proof.a.x.isNotEmpty()
                 ) { Text("Verify proof (RapidSnark)") }
             }
         }

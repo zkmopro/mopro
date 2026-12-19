@@ -14,6 +14,13 @@ try {
 
     assert(generateProofResult.proof.a.x.isNotEmpty()) { "Proof is empty" }
     assert(generateProofResult.inputs.size > 0) { "Inputs are empty" }
+    assert(generateProofResult.inputs == listOf("15", "3")) { "BN254 outputs mismatch" }
+
+    val blsZkeyPath = "./test-vectors/circom/multiplier2_bls_final.zkey"
+    val blsResult = generateCircomProof(blsZkeyPath, input_str, ProofLib.ARKWORKS)
+    assert(blsResult.inputs == listOf("15", "3")) { "BLS12-381 outputs mismatch" }
+    assert(blsResult.proof.curve == "bls12381") { "Proof should use BLS12-381" }
+    assert(verifyCircomProof(blsZkeyPath, blsResult, ProofLib.ARKWORKS)) { "BLS12-381 proof is invalid" }
 
 
 } catch (e: Exception) {

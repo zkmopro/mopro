@@ -5,7 +5,10 @@ use std::{fs, path::PathBuf};
 
 use super::Create;
 use crate::constants::Platform;
-use crate::create::utils::{check_bindings, copy_embedded_dir, copy_ios_bindings, copy_keys};
+use crate::create::utils::{
+    check_bindings, copy_embedded_dir, copy_ios_bindings, copy_keys,
+    match_app_to_registered_demo_key, BLS_KEY,
+};
 use crate::print::print_footer_message;
 use crate::style::print_bold;
 use crate::style::print_green_bold;
@@ -29,6 +32,11 @@ impl Create for Ios {
 
         const IOS_TEMPLATE_DIR: Dir = include_dir!("$CARGO_MANIFEST_DIR/src/template/ios");
         copy_embedded_dir(&IOS_TEMPLATE_DIR, &target_dir)?;
+        match_app_to_registered_demo_key(
+            &project_dir,
+            &[&target_dir.join("MoproApp/ContentView.swift")],
+            BLS_KEY,
+        )?;
 
         if let Some(bindings_dir) = ios_bindings_dir {
             copy_ios_bindings(bindings_dir, target_dir.clone())?;

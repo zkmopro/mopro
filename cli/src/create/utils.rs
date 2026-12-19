@@ -227,3 +227,67 @@ pub fn download_and_extract_template(url: &str, dest: &Path, platform: &str) -> 
 
     Ok(())
 }
+
+pub const BN254_KEY: &str = "multiplier2_final";
+pub const BLS_KEY: &str = "multiplier2_bls_final";
+
+/// The demo key the project registers: BLS12-381 when present, else BN254, else none.
+/// Projects made by older CLI versions register only BN254.
+fn registered_demo_key(lib_rs: &str) -> Option<&'static str> {
+    [BLS_KEY, BN254_KEY]
+        .into_iter()
+        .find(|key| registers_key(lib_rs, key))
+}
+
+fn registers_key(lib_rs: &str, key: &str) -> bool {
+    let entry = format!("\"{key}.zkey\"");
+    lib_rs
+        .lines()
+        .any(|line| !line.trim_start().starts_with("//") && line.contains(&entry))
+}
+
+/// Makes the app files name the demo key the project registers instead of `template_key`,
+/// the key the app template ships with. Leaves them alone when the project registers neither.
+pub fn match_app_to_registered_demo_key(
+    project_dir: &Path,
+    app_files: &[&Path],
+    template_key: &str,
+) -> Result<()> {
+    let Some(lib_rs) = fs::read_to_string(project_dir.join("src/lib.rs")).ok() else {
+        return Ok(());
+    };
+    let Some(key) = registered_demo_key(&lib_rs) else {
+        return Ok(());
+    };
+    if key != template_key {
+        for file in app_files {
+            let app = fs::read_to_string(file)?;
+            fs::write(file, app.replace(template_key, key))?;
+        }
+    }
+    if key == BN254_KEY {
+        println!(
+            "The app uses the BN254 demo key because the project does not register the BLS12-381 one: https://zkmopro.org/blog/bn254-post-quantum-migration"
+        );
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod demo_key_tests {
+    use super::*;
+
+    const BN: &str = r#"("multiplier2_final.zkey", f),"#;
+    const BLS: &str = r#"("multiplier2_bls_final.zkey", g),"#;
+
+    #[test]
+    fn picks_bls_when_registered_and_bn254_otherwise() {
+        assert_eq!(registered_demo_key(&format!("{BN}\n{BLS}")), Some(BLS_KEY));
+        assert_eq!(registered_demo_key(BN), Some(BN254_KEY));
+        assert_eq!(
+            registered_demo_key(&format!("{BN}\n// {BLS}")),
+            Some(BN254_KEY)
+        );
+        assert_eq!(registered_demo_key(""), None);
+    }
+}

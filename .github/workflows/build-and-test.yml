@@ -48,6 +48,8 @@ jobs:
               run: rustup component add clippy
             - name: Run Clippy
               run: cargo clippy --all-targets --all-features
+            - name: Run CLI unit tests
+              run: cargo test -p mopro-cli
 
     lint:
         runs-on: ubuntu-latest
@@ -150,13 +152,14 @@ jobs:
                   MOPRO_ADAPTER: ${{ matrix.adapter }}
               run: |
                   if [ "$RUNNER_OS" = "Linux" ] && [ "$MOPRO_ADAPTER" = "circom" ]; then export CFLAGS="${CFLAGS:+$CFLAGS }-std=gnu17"; fi
-                  sed -i.bak 's/^circom-prover = "0.1"$/circom-prover = { version = "0.1", features = ["rapidsnark"] }/' Cargo.toml
+                  sed -i.bak 's/^circom-prover = "0.1.7"$/circom-prover = { version = "0.1.7", features = ["rapidsnark"] }/' Cargo.toml
                   rm Cargo.toml.bak
                   grep -q 'features = \["rapidsnark"\]' Cargo.toml || {
                       echo "::error::failed to enable the rapidsnark feature; the circom-prover entry in cli/src/init/circom.rs may have changed"
                       exit 1
                   }
                   cargo build
+                  cargo test -- --ignored test_multiplier2_bls_rapidsnark
 
     cli_build_ios_prepare:
         needs: cli_build
@@ -182,6 +185,17 @@ jobs:
                   adapter: ${{ matrix.adapter }}
                   project-name: mopro-example-${{ matrix.adapter }}
                   destination: ${{ runner.temp }}
+
+            - name: Enable the rapidsnark feature
+              if: matrix.adapter == 'circom'
+              working-directory: ${{ runner.temp }}/mopro-example-circom
+              run: |
+                  sed -i.bak 's/^circom-prover = "0.1.7"$/circom-prover = { version = "0.1.7", features = ["rapidsnark"] }/' Cargo.toml
+                  rm Cargo.toml.bak
+                  grep -q 'features = \["rapidsnark"\]' Cargo.toml || {
+                      echo "::error::failed to enable the rapidsnark feature; the circom-prover entry in cli/src/init/circom.rs may have changed"
+                      exit 1
+                  }
 
             - name: Build iOS (release; device+sim arm64 only)
               working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}
@@ -243,13 +257,18 @@ jobs:
 
                   echo "Running test test${ADAPTER_UPPER}ProveVerify"
 
+                  TESTS=(-only-testing:MoproAppUITests/MoproAppUITests/test${ADAPTER_UPPER}ProveVerify)
+                  if [ "$ADAPTER" = "circom" ]; then
+                    TESTS+=(-only-testing:MoproAppUITests/MoproAppUITests/testRapidsnarkProveVerify)
+                  fi
+
                   xcodebuild \
                     -project ios/MoproApp.xcodeproj \
                     -scheme MoproApp \
                     -configuration Debug \
                     -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.2' \
                     -sdk iphonesimulator \
-                    -only-testing:MoproAppUITests/MoproAppUITests/test${ADAPTER_UPPER}ProveVerify \
+                    "${TESTS[@]}" \
                     ARCHS=arm64 EXCLUDED_ARCHS='x86_64' ONLY_ACTIVE_ARCH=YES \
                     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
                     -maximum-parallel-testing-workers 1 \
@@ -315,6 +334,17 @@ jobs:
                   project-name: mopro-example-${{ matrix.adapter }}
                   destination: ${{ runner.temp }}
 
+            - name: Enable the rapidsnark feature
+              if: matrix.adapter == 'circom'
+              working-directory: ${{ runner.temp }}/mopro-example-circom
+              run: |
+                  sed -i.bak 's/^circom-prover = "0.1.7"$/circom-prover = { version = "0.1.7", features = ["rapidsnark"] }/' Cargo.toml
+                  rm Cargo.toml.bak
+                  grep -q 'features = \["rapidsnark"\]' Cargo.toml || {
+                      echo "::error::failed to enable the rapidsnark feature; the circom-prover entry in cli/src/init/circom.rs may have changed"
+                      exit 1
+                  }
+
             - name: Build Android (release, x86_64)
               working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}
               run: |
@@ -343,13 +373,15 @@ jobs:
 
             - name: Run tests
               uses: reactivecircus/android-emulator-runner@v2
+              env:
+                  TEST_CLASSES: com.example.moproapp.ExampleInstrumentedTest#${{ matrix.adapter }}ButtonClick${{ matrix.adapter == 'circom' && ',com.example.moproapp.ExampleInstrumentedTest#rapidsnarkButtonClick' || '' }}
               with:
                   api-level: 30
                   target: google_apis
                   arch: x86_64
                   disable-animations: true
                   emulator-options: "-no-snapshot -no-boot-anim -no-window -gpu swiftshader_indirect -memory 2048 -cores 1"
-                  script: cd ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}/android && ./gradlew connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.moproapp.ExampleInstrumentedTest#${{ matrix.adapter }}ButtonClick
+                  script: cd ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}/android && ./gradlew connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="$TEST_CLASSES"
 
             - name: Upload test report
               if: failure()
@@ -409,6 +441,10 @@ jobs:
             - name: Build flutter app
               working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}
               run: cd flutter && flutter pub get
+
+            - name: Analyze flutter app
+              working-directory: ${{ runner.temp }}/mopro-example-${{ matrix.adapter }}/flutter
+              run: dart analyze --no-fatal-warnings lib integration_test
 
     cli_create_react_native:
         needs: cli_build

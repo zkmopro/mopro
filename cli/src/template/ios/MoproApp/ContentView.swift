@@ -26,9 +26,8 @@ struct ContentView: View {
   @State private var halo2PublicInputs: Data?
   @State private var generatedNoirProof: Data?
   @State private var noirVerificationKey: Data?
-  private let zkeyPath = Bundle.main.path(forResource: "multiplier2_final", ofType: "zkey")!
-  private let witnesscalc_zkeyPath = Bundle.main.path(
-    forResource: "multiplier2_wc_final", ofType: "zkey")!
+  // Demo key for testing only; use a zkey from your own trusted setup in production.
+  private let zkeyPath = Bundle.main.path(forResource: "multiplier2_bls_final", ofType: "zkey")!
   private let srsPath = Bundle.main.path(forResource: "plonk_fibonacci_srs.bin", ofType: "")!
   private let vkPath = Bundle.main.path(forResource: "plonk_fibonacci_vk.bin", ofType: "")!
   private let pkPath = Bundle.main.path(forResource: "plonk_fibonacci_pk.bin", ofType: "")!
@@ -167,7 +166,7 @@ extension ContentView {
 
       // Generate Proof
       let generateProofResult = try generateCircomProof(
-        zkeyPath: witnesscalc_zkeyPath, circuitInputs: input_str, proofLib: ProofLib.rapidsnark)
+        zkeyPath: zkeyPath, circuitInputs: input_str, proofLib: ProofLib.rapidsnark)
       assert(!generateProofResult.proof.a.x.isEmpty, "Proof should not be empty")
       assert(outputs == generateProofResult.inputs, "Circuit outputs mismatch the expected outputs")
 
@@ -175,8 +174,8 @@ extension ContentView {
       let timeTaken = end - start
 
       // Store the generated proof and public inputs for later verification
-      generatedCircomProof = generateProofResult.proof
-      circomPublicInputs = generateProofResult.inputs
+      generatedRapidsnarkProof = generateProofResult.proof
+      rapidsnarkPublicInputs = generateProofResult.inputs
 
       textViewText += "\(String(format: "%.3f", timeTaken))s 1️⃣\n"
 
@@ -187,8 +186,8 @@ extension ContentView {
   }
 
   func runRapidsnarkVerifyAction() {
-    guard let proof = generatedCircomProof,
-      let inputs = circomPublicInputs
+    guard let proof = generatedRapidsnarkProof,
+      let inputs = rapidsnarkPublicInputs
     else {
       textViewText += "Proof has not been generated yet.\n"
       return
@@ -199,7 +198,7 @@ extension ContentView {
       let start = CFAbsoluteTimeGetCurrent()
 
       let isValid = try verifyCircomProof(
-        zkeyPath: witnesscalc_zkeyPath,
+        zkeyPath: zkeyPath,
         proofResult: CircomProofResult(proof: proof, inputs: inputs), proofLib: ProofLib.rapidsnark)
       let end = CFAbsoluteTimeGetCurrent()
       let timeTaken = end - start
@@ -215,7 +214,7 @@ extension ContentView {
       } else {
         textViewText += "\nProof verification failed.\n"
       }
-      isCircomVerifyButtonEnabled = false
+      isRapidsnarkVerifyButtonEnabled = false
     } catch let error as MoproError {
       print("\nMoproError: \(error)")
     } catch {

@@ -5,12 +5,11 @@ use circom_prover::{
             Proof as CircomProverProof, CURVE_BLS12_381, CURVE_BN254, G1 as CircomProverG1,
             G2 as CircomProverG2,
         },
-        ProofLib as CircomProverProofLib,
+        ProofLib as CircomProverProofLib, PublicInputs,
     },
     CircomProver,
 };
 use num_bigint::BigUint;
-use std::str::FromStr;
 
 //
 // Data structures for Circom proof representation
@@ -71,15 +70,17 @@ impl From<CircomProverProof> for CircomProof {
     }
 }
 
-impl From<CircomProof> for CircomProverProof {
-    fn from(proof: CircomProof) -> Self {
-        CircomProverProof {
-            a: proof.a.into(),
-            b: proof.b.into(),
-            c: proof.c.into(),
+impl TryFrom<CircomProof> for CircomProverProof {
+    type Error = MoproError;
+
+    fn try_from(proof: CircomProof) -> Result<Self, Self::Error> {
+        Ok(CircomProverProof {
+            a: proof.a.try_into()?,
+            b: proof.b.try_into()?,
+            c: proof.c.try_into()?,
             protocol: proof.protocol,
             curve: proof.curve,
-        }
+        })
     }
 }
 
@@ -93,13 +94,36 @@ impl From<CircomProverG1> for G1 {
     }
 }
 
-impl From<G1> for CircomProverG1 {
-    fn from(g1: G1) -> Self {
-        CircomProverG1 {
-            x: BigUint::from_str(g1.x.as_str()).unwrap(),
-            y: BigUint::from_str(g1.y.as_str()).unwrap(),
-            z: BigUint::from_str(g1.z.as_str()).unwrap(),
-        }
+// Longest decimal string that fits in 381 bits.
+const MAX_COORD_DIGITS: usize = 115;
+
+fn parse_coord(value: &str) -> Result<BigUint, MoproError> {
+    if value.is_empty()
+        || value.len() > MAX_COORD_DIGITS
+        || !value.bytes().all(|b| b.is_ascii_digit())
+    {
+        return Err(MoproError::CircomError(
+            "invalid proof coordinate: expected a decimal number of at most 115 digits".to_string(),
+        ));
+    }
+    BigUint::parse_bytes(value.as_bytes(), 10)
+        .ok_or_else(|| MoproError::CircomError("invalid proof coordinate".to_string()))
+}
+
+fn parse_inputs(inputs: &[String]) -> Result<PublicInputs, MoproError> {
+    PublicInputs::parse_decimal(inputs)
+        .map_err(|_| MoproError::CircomError("invalid public input".to_string()))
+}
+
+impl TryFrom<G1> for CircomProverG1 {
+    type Error = MoproError;
+
+    fn try_from(g1: G1) -> Result<Self, Self::Error> {
+        Ok(CircomProverG1 {
+            x: parse_coord(&g1.x)?,
+            y: parse_coord(&g1.y)?,
+            z: parse_coord(&g1.z)?,
+        })
     }
 }
 
@@ -112,22 +136,23 @@ impl From<CircomProverG2> for G2 {
     }
 }
 
-impl From<G2> for CircomProverG2 {
-    fn from(g2: G2) -> Self {
-        CircomProverG2 {
-            x: [
-                BigUint::from_str(g2.x[0].as_str()).unwrap(),
-                BigUint::from_str(g2.x[1].as_str()).unwrap(),
-            ],
-            y: [
-                BigUint::from_str(g2.y[0].as_str()).unwrap(),
-                BigUint::from_str(g2.y[1].as_str()).unwrap(),
-            ],
-            z: [
-                BigUint::from_str(g2.z[0].as_str()).unwrap(),
-                BigUint::from_str(g2.z[1].as_str()).unwrap(),
-            ],
-        }
+impl TryFrom<G2> for CircomProverG2 {
+    type Error = MoproError;
+
+    fn try_from(g2: G2) -> Result<Self, Self::Error> {
+        let pair = |v: &[String]| -> Result<[BigUint; 2], MoproError> {
+            match v {
+                [a, b] => Ok([parse_coord(a)?, parse_coord(b)?]),
+                _ => Err(MoproError::CircomError(
+                    "invalid G2 coordinate: expected 2 elements".to_string(),
+                )),
+            }
+        };
+        Ok(CircomProverG2 {
+            x: pair(&g2.x)?,
+            y: pair(&g2.y)?,
+            z: pair(&g2.z)?,
+        })
     }
 }
 
@@ -186,12 +211,11 @@ pub fn verify_circom_proof(
     proof_lib: ProofLib,
 ) -> Result<bool, MoproError> {
     let chosen_proof_lib = proof_lib.into();
+    let proof = proof_result.proof.try_into()?;
+    let pub_inputs = parse_inputs(&proof_result.inputs)?;
     CircomProver::verify(
         chosen_proof_lib,
-        circom_prover::prover::CircomProof {
-            proof: proof_result.proof.into(),
-            pub_inputs: proof_result.inputs.into(),
-        },
+        circom_prover::prover::CircomProof { proof, pub_inputs },
         zkey_path,
     )
     .map_err(|e| MoproError::CircomError(format!("Verification error: {}", e)))
